@@ -48,6 +48,12 @@ pnpm-debug.log*
 .env.*
 !.env.example
 !.env.production.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
 
 # IDE & OS
 .vscode/
