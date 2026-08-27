@@ -1320,6 +1320,156 @@ export interface DemoWorkspaceBundle {
   notice: string;
 }
 
+// ──────────────────────────────────────────────────────────
+// Phase 16: Beta Validation & Production Readiness Types
+// ──────────────────────────────────────────────────────────
 
+export type CheckStatus = 'PASS' | 'WARN' | 'FAIL' | 'NOT_RUN';
+export type ReleaseSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
+export interface ReleaseCheckResult {
+  check_id: string;
+  name: string;
+  category: string;
+  severity: ReleaseSeverity;
+  status: CheckStatus;
+  score_weight: number;
+  message: string;
+  details?: Record<string, any>;
+  executed_at: string;
+}
 
+export interface ReadinessSummary {
+  overall_score: number;
+  release_status: 'BETA READY' | 'BETA BLOCKED' | 'WARNINGS';
+  is_beta_ready: boolean;
+  critical_blockers_count: number;
+  warnings_count: number;
+  passed_checks_count: number;
+  total_checks_count: number;
+  checks: ReleaseCheckResult[];
+  evaluated_at: string;
+}
+
+export interface CostUsageData {
+  ai_requests: number;
+  estimated_prompt_tokens: number;
+  estimated_completion_tokens: number;
+  total_estimated_tokens: number;
+  connector_operations: number;
+  task_executions: number;
+  successful_workflows: number;
+}
+
+export interface CostEstimatesData {
+  total_cost_usd: number;
+  avg_cost_per_task_usd: number;
+  avg_cost_per_successful_workflow_usd: number;
+}
+
+export interface CostSummaryResponse {
+  organization_id: string;
+  is_estimate: boolean;
+  currency: string;
+  usage: CostUsageData;
+  estimated_costs: CostEstimatesData;
+}
+
+// ==========================================
+// Admin & Interactive Test Studio Types
+// ==========================================
+
+export interface AdminDatasetStats {
+  organizations: number;
+  users: number;
+  employees: number;
+  documents: number;
+  document_chunks: number;
+  tasks: number;
+  task_steps: number;
+  conversations: number;
+  messages: number;
+  memories: number;
+  connectors: number;
+  connector_permissions: number;
+  connector_audit_logs: number;
+  guardrail_events: number;
+  tool_executions: number;
+  timestamp: string;
+}
+
+export interface AdminSeedResponse {
+  message: string;
+  dataset_type: string;
+  created_counts: Record<string, number>;
+  primary_org_id?: string;
+  primary_org_slug?: string;
+  timestamp: string;
+}
+
+export interface AdminConnectorTestPayload {
+  connector_type: string;
+  action: string;
+  payload: Record<string, any>;
+  simulate_condition?: string;
+}
+
+export interface AdminConnectorTestResponse {
+  status: 'PASS' | 'FAIL' | 'EXPECTED_ERROR';
+  http_status: number;
+  connector_type: string;
+  action: string;
+  latency_ms: number;
+  response?: any;
+  error_class?: string;
+  error_message?: string;
+  audit_recorded: boolean;
+  timestamp: string;
+}
+
+export interface SystemTestStep {
+  step: string;
+  status: 'PASS' | 'FAIL' | 'WARN';
+  details?: string;
+}
+
+export interface SystemTestResult {
+  test_id: string;
+  name: string;
+  status: 'PASS' | 'FAIL' | 'WARN';
+  latency_ms: number;
+  steps: SystemTestStep[];
+  details?: string;
+  error?: string;
+}
+
+export interface AllSystemTestsResponse {
+  total_tests: number;
+  passed_tests: number;
+  failed_tests: number;
+  score_percentage: number;
+  overall_status: 'PASS' | 'FAIL';
+  total_duration_ms: number;
+  test_results: SystemTestResult[];
+  timestamp: string;
+}
+
+export interface FreePlatformItem {
+  name: string;
+  tier: string;
+  config_file: string;
+  setup_time_mins: number;
+  guide: string;
+}
+
+export interface ZeroCostAIModeItem {
+  provider: string;
+  cost: string;
+  env_config: string;
+}
+
+export interface AdminDeploymentConfigResponse {
+  supported_free_platforms: FreePlatformItem[];
+  zero_cost_ai_modes: ZeroCostAIModeItem[];
+  recommended_production_env: Record<string, string>;
+}

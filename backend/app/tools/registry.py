@@ -10,6 +10,7 @@ from app.tools.builtin.connector_tools import (
     SearchExternalMessagesTool,
     ListCalendarEventsTool,
 )
+from app.tools.builtin.public_apis_tool import PublicAPIsTool
 
 
 class ToolRegistryError(ToolError):
@@ -64,6 +65,7 @@ def create_default_tool_registry() -> ToolRegistry:
     registry.register_tool(GetExternalFileTool())
     registry.register_tool(SearchExternalMessagesTool())
     registry.register_tool(ListCalendarEventsTool())
+    registry.register_tool(PublicAPIsTool())
     return registry
 
 

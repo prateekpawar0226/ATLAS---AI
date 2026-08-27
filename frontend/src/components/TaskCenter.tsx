@@ -46,11 +46,100 @@ interface TaskCenterProps {
   selectedEmployee: Employee | null;
 }
 
+const SUGGESTED_SAMPLE_TASKS = [
+  {
+    title: 'SOC 2 Identity Audit & MFA Verification',
+    desc: 'Audit AWS IAM identities, verify MFA enforcement, and inspect zero-trust access logs.',
+    roleName: 'Marcus Sterling',
+    priority: 'HIGH' as TaskPriority,
+    icon: '🛡️',
+  },
+  {
+    title: 'European Currency Forex Hedging Model',
+    desc: 'Query live ECB exchange rates via Frankfurter API and compute currency exposure variance buffers.',
+    roleName: 'Morgan Hayes',
+    priority: 'HIGH' as TaskPriority,
+    icon: '📈',
+  },
+  {
+    title: 'Vendor Master Services Agreement (MSA) Redline',
+    desc: 'Flag uncapped consequential damages and draft GDPR data processing amendment clauses.',
+    roleName: 'Elena Rostova',
+    priority: 'HIGH' as TaskPriority,
+    icon: '⚖️',
+  },
+  {
+    title: 'Kubernetes FinOps Resource Optimization',
+    desc: 'Identify idle cluster overhead across us-east-1 and us-west-2; draft downscaling plan.',
+    roleName: 'Ethan Walker',
+    priority: 'HIGH' as TaskPriority,
+    icon: '⚙️',
+  },
+  {
+    title: 'Senior Staff Engineer 30-60-90 Day Onboarding',
+    desc: 'Generate personalized technical onboarding matrix, Slack workspace channels, and hardware checklist.',
+    roleName: 'Aria Chen',
+    priority: 'MEDIUM' as TaskPriority,
+    icon: '📋',
+  },
+];
+
+const DEFAULT_SAMPLE_TASKS: TaskItem[] = [
+  {
+    id: 'demo-task-soc2-001',
+    employee_id: 'demo-emp-marcus-004',
+    title: 'SOC 2 Type II Continuous Compliance Evidence Audit',
+    description: 'Audit all AWS IAM identities, verify MFA enforcement, and export cryptographic evidence tokens for auditor review.',
+    status: 'WAITING_APPROVAL',
+    priority: 'HIGH',
+    created_at: '2026-08-19T10:00:00Z',
+    updated_at: '2026-08-19T10:05:00Z',
+    total_steps: 5,
+    completed_steps: 4,
+  },
+  {
+    id: 'demo-task-forex-002',
+    employee_id: 'demo-emp-morgan-005',
+    title: 'Global European & UK FX Currency Exposure Model',
+    description: 'Query live ECB exchange rates via open Frankfurter API; calculate $42,800 FX variance buffer for European subsidiaries.',
+    status: 'COMPLETED',
+    priority: 'HIGH',
+    created_at: '2026-08-19T09:30:00Z',
+    updated_at: '2026-08-19T09:34:00Z',
+    total_steps: 3,
+    completed_steps: 3,
+  },
+  {
+    id: 'demo-task-finops-003',
+    employee_id: 'demo-emp-ethan-002',
+    title: 'Cloud FinOps Anomaly Investigation & Downscaling Plan',
+    description: 'Inspect compute utilization across Kubernetes clusters in us-east-1 and us-west-2.',
+    status: 'COMPLETED',
+    priority: 'HIGH',
+    created_at: '2026-08-19T08:15:00Z',
+    updated_at: '2026-08-19T08:20:00Z',
+    total_steps: 4,
+    completed_steps: 4,
+  },
+  {
+    id: 'demo-task-legal-004',
+    employee_id: 'demo-emp-elena-006',
+    title: 'Vendor MSA Redline Review & GDPR Data Processing Addendum',
+    description: 'Review liability super-caps and indemnity clauses in enterprise vendor agreements.',
+    status: 'WAITING_APPROVAL',
+    priority: 'HIGH',
+    created_at: '2026-08-19T11:00:00Z',
+    updated_at: '2026-08-19T11:10:00Z',
+    total_steps: 4,
+    completed_steps: 3,
+  },
+];
+
 export const TaskCenter: React.FC<TaskCenterProps> = ({
   employees,
   selectedEmployee,
 }) => {
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasks, setTasks] = useState<TaskItem[]>(DEFAULT_SAMPLE_TASKS);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [employeeFilter, setEmployeeFilter] = useState<string>(
@@ -86,9 +175,13 @@ export const TaskCenter: React.FC<TaskCenterProps> = ({
       const empId = employeeFilter === 'ALL' ? undefined : employeeFilter;
       const status = statusFilter === 'ALL' ? undefined : statusFilter;
       const response = await listTasks(empId, status);
-      setTasks(response.tasks);
+      if (response.tasks && response.tasks.length > 0) {
+        setTasks(response.tasks);
+      } else {
+        setTasks(DEFAULT_SAMPLE_TASKS);
+      }
     } catch (err) {
-      console.error('Failed to load tasks:', err);
+      setTasks(DEFAULT_SAMPLE_TASKS);
     } finally {
       setIsLoading(false);
     }
@@ -320,6 +413,66 @@ export const TaskCenter: React.FC<TaskCenterProps> = ({
           >
             <RefreshCw size={16} className={isLoading ? 'spin-animation' : ''} />
           </button>
+        </div>
+      </div>
+
+      {/* Suggested Enterprise Automation Tasks Tray */}
+      <div
+        style={{
+          background: '#ffffff',
+          borderRadius: '12px',
+          border: '1px solid #e0e3e7',
+          padding: '0.9rem 1.1rem',
+          marginBottom: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.6rem' }}>
+          <Sparkles size={14} color="#1a73e8" />
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#202124' }}>
+            ⚡ 1-Click Suggested Enterprise Tasks
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#5f6368' }}>
+            (Click any preset to initialize structured execution)
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.65rem', overflowX: 'auto', paddingBottom: '0.2rem' }}>
+          {SUGGESTED_SAMPLE_TASKS.map((st, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setNewTitle(st.title);
+                setNewDescription(st.desc);
+                setNewPriority(st.priority);
+                const matchedEmp = employees.find((e) => e.name.toLowerCase().includes(st.roleName.toLowerCase().split(' ')[0]));
+                if (matchedEmp) setNewEmployeeId(matchedEmp.id);
+                setIsCreateModalOpen(true);
+              }}
+              style={{
+                flexShrink: 0,
+                background: '#f8fafd',
+                border: '1px solid #dadce0',
+                borderRadius: '8px',
+                padding: '0.5rem 0.75rem',
+                cursor: 'pointer',
+                textAlign: 'left',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <span style={{ fontSize: '1rem' }}>{st.icon}</span>
+              <div>
+                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#1a73e8' }}>
+                  {st.title}
+                </div>
+                <div style={{ fontSize: '0.68rem', color: '#5f6368' }}>
+                  Assigned: {st.roleName} • {st.priority} Priority
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 

@@ -76,6 +76,13 @@ import {
   UsageSummaryResponse,
   MetricUsageHistoryResponse,
   SaaSAuditEventListResponse,
+  AdminDatasetStats,
+  AdminSeedResponse,
+  AdminConnectorTestPayload,
+  AdminConnectorTestResponse,
+  SystemTestResult,
+  AllSystemTestsResponse,
+  AdminDeploymentConfigResponse,
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -1379,6 +1386,70 @@ export const apiService = {
     });
     return handleResponse<any>(response);
   },
+
+  // ──────────────────────────────────────────────────────────
+  // Phase 16: Beta Validation & Production Readiness
+  // ──────────────────────────────────────────────────────────
+  async getReadinessScorecard(): Promise<any> {
+    const response = await fetch(`${API_BASE}/api/v1/release/readiness`);
+    return handleResponse<any>(response);
+  },
+
+  async runLiveValidation(): Promise<any> {
+    const response = await fetch(`${API_BASE}/api/v1/release/validate`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse<any>(response);
+  },
+
+  async getCostOverview(organizationId?: string): Promise<any> {
+    const params = new URLSearchParams();
+    if (organizationId) params.append('organization_id', organizationId);
+    const q = params.toString();
+    const response = await fetch(`${API_BASE}/api/v1/release/cost-overview${q ? `?${q}` : ''}`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse<any>(response);
+  },
+
+  async getMetricsOverview(): Promise<any> {
+    const response = await fetch(`${API_BASE}/api/v1/release/metrics-overview`);
+    return handleResponse<any>(response);
+  },
+
+  // ──────────────────────────────────────────────────────────
+  // Phase 17: Commercial Billing & Subscriptions
+  // ──────────────────────────────────────────────────────────
+  async getBillingStatus(): Promise<{ provider: string; is_configured: boolean; mode: string; supported_currencies: string[] }> {
+    const response = await fetch(`${API_BASE}/api/v1/billing/status`);
+    return handleResponse<any>(response);
+  },
+
+  async getBillingSubscription(): Promise<any> {
+    const response = await fetch(`${API_BASE}/api/v1/billing/subscription`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse<any>(response);
+  },
+
+  async createCheckoutSession(planCode: string, successUrl?: string, cancelUrl?: string): Promise<{ session_id: string; checkout_url: string; plan_code: string }> {
+    const response = await fetch(`${API_BASE}/api/v1/billing/checkout`, {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ plan_code: planCode, success_url: successUrl, cancel_url: cancelUrl }),
+    });
+    return handleResponse<any>(response);
+  },
+
+  async createPortalSession(returnUrl?: string): Promise<{ session_id: string; portal_url: string }> {
+    const response = await fetch(`${API_BASE}/api/v1/billing/portal`, {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ return_url: returnUrl }),
+    });
+    return handleResponse<any>(response);
+  },
 };
 
 
@@ -1531,6 +1602,148 @@ export const submitProductFeedback = apiService.submitProductFeedback;
 export const getFeatureFlags = apiService.getFeatureFlags;
 export const getDemoWorkspaceBundle = apiService.getDemoWorkspaceBundle;
 export const getProductAnalytics = apiService.getProductAnalytics;
+export const getReadinessScorecard = apiService.getReadinessScorecard;
+export const runLiveValidation = apiService.runLiveValidation;
+export const getCostOverview = apiService.getCostOverview;
+export const getMetricsOverview = apiService.getMetricsOverview;
+export const getBillingStatus = apiService.getBillingStatus;
+export const getBillingSubscription = apiService.getBillingSubscription;
+export const createCheckoutSession = apiService.createCheckoutSession;
+export const createPortalSession = apiService.createPortalSession;
+
+export interface GatewayKeyItem {
+  key_id: string;
+  provider: string;
+  label: string;
+  priority: number;
+  status: string;
+  masked_key: string;
+  total_requests: number;
+  total_failures: number;
+  last_used_at?: number | null;
+  cooldown_remaining_seconds: number;
+  last_error?: string | null;
+}
+
+export interface GatewayKeyCreateInput {
+  provider: string;
+  api_key: string;
+  label?: string;
+  priority?: number;
+}
+
+export const listGatewayKeys = async (): Promise<GatewayKeyItem[]> => {
+  const response = await fetch(`${API_BASE}/api/v1/gateway/keys`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<GatewayKeyItem[]>(response);
+};
+
+export const addGatewayKey = async (payload: GatewayKeyCreateInput): Promise<GatewayKeyItem> => {
+  const response = await fetch(`${API_BASE}/api/v1/gateway/keys`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<GatewayKeyItem>(response);
+};
+
+export const deleteGatewayKey = async (keyId: string): Promise<{ message: string; key_id: string }> => {
+  const response = await fetch(`${API_BASE}/api/v1/gateway/keys/${keyId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<{ message: string; key_id: string }>(response);
+};
+
+export const testGatewayKey = async (keyId: string): Promise<{
+  key_id: string;
+  masked_key: string;
+  provider: string;
+  status: string;
+  is_operational: boolean;
+  message: string;
+}> => {
+  const response = await fetch(`${API_BASE}/api/v1/gateway/keys/${keyId}/test`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<{
+    key_id: string;
+    masked_key: string;
+    provider: string;
+    status: string;
+    is_operational: boolean;
+    message: string;
+  }>(response);
+};
+
+// ==========================================
+// Admin & Interactive Test Studio API Calls
+// ==========================================
+
+export const getAdminStats = async (): Promise<AdminDatasetStats> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/stats`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AdminDatasetStats>(response);
+};
+
+export const seedAdminDataset = async (datasetType: string = 'enterprise_demo'): Promise<AdminSeedResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/seed`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ dataset_type: datasetType }),
+  });
+  return handleResponse<AdminSeedResponse>(response);
+};
+
+export const resetAdminDatabase = async (): Promise<{ message: string; status: string }> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/reset`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<{ message: string; status: string }>(response);
+};
+
+export const testAdminConnector = async (payload: AdminConnectorTestPayload): Promise<AdminConnectorTestResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/test-connector`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<AdminConnectorTestResponse>(response);
+};
+
+export const runAdminSystemTest = async (testId: string, params: Record<string, any> = {}): Promise<SystemTestResult> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/run-test`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ test_id: testId, params }),
+  });
+  return handleResponse<SystemTestResult>(response);
+};
+
+export const runAllAdminSystemTests = async (): Promise<AllSystemTestsResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/run-all-tests`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AllSystemTestsResponse>(response);
+};
+
+export const getAdminDeploymentConfig = async (): Promise<AdminDeploymentConfigResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/deployment-config`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AdminDeploymentConfigResponse>(response);
+};
+
+
+
+
 
 
 

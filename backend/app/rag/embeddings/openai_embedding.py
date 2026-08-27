@@ -16,7 +16,10 @@ class OpenAICompatibleEmbeddingProvider(BaseEmbeddingProvider):
         dimension: Optional[int] = None,
         timeout_seconds: Optional[float] = None,
     ):
-        self.api_key = api_key or settings.EMBEDDING_API_KEY or settings.AI_API_KEY
+        if api_key is not None:
+            self.api_key = api_key
+        else:
+            self.api_key = settings.EMBEDDING_API_KEY
         self.model = model or settings.EMBEDDING_MODEL
         self.api_base = (api_base or settings.EMBEDDING_API_BASE).rstrip("/")
         self._dimension = dimension or settings.EMBEDDING_DIMENSION

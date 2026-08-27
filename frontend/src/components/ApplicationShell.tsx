@@ -14,7 +14,6 @@ import {
   Search,
   Bell,
   HelpCircle,
-  LifeBuoy,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -22,6 +21,13 @@ import {
   Sparkles,
   Menu,
   X,
+  Gauge,
+  Activity,
+  Cpu,
+  Workflow,
+  Clock,
+  MessageSquare,
+  FlaskConical,
 } from 'lucide-react';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { NotificationCenter } from './NotificationCenter';
@@ -30,6 +36,8 @@ import { SupportModal } from './SupportModal';
 import { UserSettingsModal } from './UserSettingsModal';
 import { DemoModeBanner } from './DemoModeBanner';
 import { ProductTour } from './ProductTour';
+import { GatewaySettingsModal } from './GatewaySettingsModal';
+import { EnterpriseChatBridgeModal } from './EnterpriseChatBridgeModal';
 
 interface ApplicationShellProps {
   activeTab: string;
@@ -64,6 +72,8 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const [isGatewaySettingsOpen, setIsGatewaySettingsOpen] = useState(false);
+  const [isChatBridgeOpen, setIsChatBridgeOpen] = useState(false);
 
   // Global Ctrl+K keyboard shortcut listener
   useEffect(() => {
@@ -88,6 +98,8 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
           icon: ListTodo,
           badge: pendingApprovalsCount > 0 ? `${pendingApprovalsCount}` : undefined,
         },
+        { key: 'workflows', label: 'Visual Workflows', icon: Workflow, badge: 'NEW' },
+        { key: 'schedules', label: 'Autonomous Schedules', icon: Clock },
         { key: 'knowledge', label: 'Company Knowledge', icon: BookOpen },
         { key: 'connectors', label: 'Enterprise Connectors', icon: Plug },
       ],
@@ -104,64 +116,122 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
       label: 'Organization & Compliance',
       items: [
         { key: 'organization', label: 'Team & Members', icon: Building2 },
-        { key: 'plans', label: 'Plans & Quotas', icon: CreditCard },
+        ...(!isDemoMode ? [{ key: 'plans', label: 'Plans & Quotas', icon: CreditCard }] : []),
         { key: 'security', label: 'Security & Posture', icon: Lock },
         { key: 'privacy', label: 'Privacy & Retention', icon: Database },
       ],
     },
+    ...(!isDemoMode
+      ? [
+          {
+            label: 'Production & Admin Lab',
+            items: [
+              { key: 'admin_test', label: 'Admin & Test Studio', icon: FlaskConical, badge: 'TEST' },
+              { key: 'readiness', label: 'Beta Readiness', icon: Gauge },
+              { key: 'system', label: 'System Telemetry', icon: Activity },
+            ],
+          },
+        ]
+      : [
+          {
+            label: 'Admin & Diagnostics',
+            items: [
+              { key: 'admin_test', label: 'Admin & Test Studio', icon: FlaskConical, badge: 'TEST' },
+            ],
+          },
+        ]),
   ];
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-[#E2E8F0] flex flex-col font-sans antialiased">
+    <div style={{ minHeight: '100vh', background: '#f8fafd', color: '#202124', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-sans)' }}>
       {/* Demo Mode Persistent Banner */}
       {isDemoMode && onExitDemo && <DemoModeBanner onExitDemo={onExitDemo} />}
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Desktop Sidebar Navigation */}
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        {/* Desktop Google-Style Sidebar Navigation */}
         <aside
-          className={`hidden md:flex flex-col bg-[#0B1120] border-r border-slate-800 transition-all duration-200 z-30 ${
-            isSidebarCollapsed ? 'w-16' : 'w-64'
-          }`}
+          style={{
+            width: isSidebarCollapsed ? '72px' : '260px',
+            background: '#ffffff',
+            borderRight: '1px solid #e0e3e7',
+            display: 'flex',
+            flexDirection: 'column',
+            transition: 'width 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+            zIndex: 30,
+            boxShadow: '0 1px 3px 0 rgba(60,64,67,0.06)',
+          }}
         >
-          {/* Workspace Brand / Logo */}
-          <div className="h-16 px-4 border-b border-slate-800 flex items-center justify-between">
+          {/* Workspace Brand Header */}
+          <div style={{ height: '64px', padding: '0 1rem', borderBottom: '1px solid #e0e3e7', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             {!isSidebarCollapsed ? (
-              <div className="flex items-center space-x-3 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-blue-500 to-cyan-400 p-0.5 shadow-md shadow-indigo-500/20 shrink-0">
-                  <div className="w-full h-full bg-[#0B1120] rounded-[10px] flex items-center justify-center">
-                    <Bot className="w-4 h-4 text-cyan-400" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+                <div style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '8px',
+                  background: 'linear-gradient(135deg, #1a73e8 0%, #34a853 50%, #fbbc04 100%)',
+                  padding: '2px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <div style={{ width: '100%', height: '100%', background: '#ffffff', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Bot size={18} color="#1a73e8" />
                   </div>
                 </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-white tracking-tight truncate">ATLAS</div>
-                  <div className="text-[10px] text-slate-400 truncate">
-                    {activeOrg?.name || 'Workspace'}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#202124', letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    ATLAS OS
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#5f6368', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {activeOrg?.name || 'Enterprise'}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-400 p-0.5 mx-auto">
-                <div className="w-full h-full bg-[#0B1120] rounded-[10px] flex items-center justify-center">
-                  <Bot className="w-4 h-4 text-cyan-400" />
+              <div style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #1a73e8, #34a853)',
+                padding: '2px',
+                margin: '0 auto',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+                <div style={{ width: '100%', height: '100%', background: '#ffffff', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Bot size={16} color="#1a73e8" />
                 </div>
               </div>
             )}
 
             <button
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-              className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition-colors"
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#5f6368',
+                padding: '4px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
               title={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
-              {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              {isSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
             </button>
           </div>
 
           {/* Navigation Groups */}
-          <div className="flex-1 overflow-y-auto py-4 px-2 space-y-6">
+          <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {navGroups.map((group, gIdx) => (
-              <div key={gIdx} className="space-y-1">
+              <div key={gIdx} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 {!isSidebarCollapsed && (
-                  <div className="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  <div style={{ padding: '0 0.75rem', fontSize: '0.68rem', fontWeight: 700, color: '#80868b', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.35rem' }}>
                     {group.label}
                   </div>
                 )}
@@ -173,18 +243,31 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
                       key={item.key}
                       onClick={() => onTabChange(item.key)}
                       title={isSidebarCollapsed ? item.label : undefined}
-                      className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                        isActive
-                          ? 'bg-indigo-600/20 text-cyan-300 border border-indigo-500/40 shadow-sm'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
-                      }`}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        padding: isSidebarCollapsed ? '0.6rem 0' : '0.55rem 0.85rem',
+                        justifyContent: isSidebarCollapsed ? 'center' : 'flex-start',
+                        borderRadius: '9999px',
+                        border: 'none',
+                        fontSize: '0.82rem',
+                        fontWeight: isActive ? 700 : 500,
+                        cursor: 'pointer',
+                        background: isActive ? '#e8f0fe' : 'transparent',
+                        color: isActive ? '#1967d2' : '#3c4043',
+                        transition: 'all 0.15s ease',
+                      }}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
+                      <Icon size={18} color={isActive ? '#1a73e8' : '#5f6368'} style={{ flexShrink: 0 }} />
                       {!isSidebarCollapsed && (
-                        <span className="flex-1 text-left truncate">{item.label}</span>
+                        <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.label}
+                        </span>
                       )}
                       {!isSidebarCollapsed && item.badge && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-slate-950 rounded-full">
+                        <span style={{ padding: '0.1rem 0.45rem', fontSize: '0.68rem', fontWeight: 700, background: '#fbbc04', color: '#202124', borderRadius: '999px' }}>
                           {item.badge}
                         </span>
                       )}
@@ -195,14 +278,48 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
             ))}
           </div>
 
-          {/* Sidebar Footer Tour Trigger */}
+          {/* Sidebar Footer AI Gateway Key & Tour */}
           {!isSidebarCollapsed && (
-            <div className="p-3 border-t border-slate-800/80 bg-slate-950/40">
+            <div style={{ padding: '0.75rem', borderTop: '1px solid #e0e3e7', background: '#f8fafd', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <button
+                onClick={() => setIsGatewaySettingsOpen(true)}
+                style={{
+                  width: '100%',
+                  padding: '0.45rem 0.75rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  color: '#1a73e8',
+                  background: '#ffffff',
+                  border: '1px solid #d2e3fc',
+                  borderRadius: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Cpu size={14} color="#1a73e8" />
+                <span>AI Gateway Keys</span>
+              </button>
+
               <button
                 onClick={() => setIsTourOpen(true)}
-                className="w-full px-3 py-2 text-xs font-medium text-slate-400 hover:text-cyan-300 bg-slate-900/60 hover:bg-slate-900 border border-slate-800 rounded-xl flex items-center space-x-2 transition-all"
+                style={{
+                  width: '100%',
+                  padding: '0.45rem 0.75rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  color: '#5f6368',
+                  background: '#ffffff',
+                  border: '1px solid #e0e3e7',
+                  borderRadius: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                }}
               >
-                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                <Sparkles size={14} color="#fbbc04" />
                 <span>Product Tour</span>
               </button>
             </div>
@@ -210,108 +327,198 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
         </aside>
 
         {/* Main Workspace Area */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-          {/* Top Application Bar */}
-          <header className="h-16 bg-[#0B1120]/80 backdrop-blur-md border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between z-20">
-            <div className="flex items-center space-x-3">
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+          {/* Top Application Bar (Google Cloud / Workspace Design) */}
+          <header style={{
+            height: '64px',
+            background: '#ffffff',
+            borderBottom: '1px solid #e0e3e7',
+            padding: '0 1.25rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 1px 2px 0 rgba(60,64,67,0.06)',
+            zIndex: 20,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden text-slate-400 hover:text-white p-1 rounded-md"
+                style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', color: '#5f6368' }}
+                className="mobile-menu-btn"
               >
-                {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
 
-              {/* Global Search Bar Button */}
+              {/* Global Search Bar (Google Pill Style) */}
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="w-48 sm:w-80 px-3.5 py-2 bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl text-xs text-slate-400 flex items-center justify-between transition-all"
+                style={{
+                  width: '320px',
+                  padding: '0.5rem 0.85rem',
+                  background: '#f1f3f4',
+                  border: '1px solid transparent',
+                  borderRadius: '9999px',
+                  fontSize: '0.8rem',
+                  color: '#5f6368',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                }}
               >
-                <div className="flex items-center space-x-2 truncate">
-                  <Search className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="truncate">Search employees, tasks, docs...</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Search size={15} color="#5f6368" />
+                  <span>Search employees, tasks, docs...</span>
                 </div>
-                <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 border border-slate-700 rounded text-slate-400">
+                <kbd style={{ padding: '0.1rem 0.4rem', fontSize: '0.68rem', fontFamily: 'var(--font-mono)', background: '#ffffff', border: '1px solid #dadce0', borderRadius: '4px', color: '#5f6368' }}>
                   Ctrl K
                 </kbd>
               </button>
             </div>
 
             {/* Right Header Actions */}
-            <div className="flex items-center space-x-2 sm:space-x-3">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              {/* AI Gateway Quick Pill (Owner-Only) */}
+              {!isDemoMode && (currentUser?.role === 'OWNER' || currentUser?.email === 'admin@atlas.local') && (
+                <button
+                  onClick={() => setIsGatewaySettingsOpen(true)}
+                  title="AI Gateway Multi-Key Vault (Owner Only)"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.35rem 0.75rem',
+                    borderRadius: '9999px',
+                    background: '#e8f0fe',
+                    border: '1px solid #1a73e8',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <Cpu size={14} color="#1a73e8" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1a73e8' }}>
+                    AI Gateway
+                  </span>
+                </button>
+              )}
+
+              {/* Slack & Teams Chat Bridge Button */}
+              <button
+                onClick={() => setIsChatBridgeOpen(true)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '9999px',
+                  background: '#f3e8fd',
+                  border: '1px solid #e9d5ff',
+                  color: '#6b21a8',
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                }}
+                title="Open Slack / Teams Live Agent Chat Bridge"
+              >
+                <MessageSquare size={13} color="#6b21a8" />
+                <span>Slack & Teams</span>
+              </button>
+
               {/* Notifications Center Button */}
               <button
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className="relative p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl border border-transparent hover:border-slate-800 transition-all"
+                style={{
+                  position: 'relative',
+                  padding: '0.45rem',
+                  background: '#f8fafd',
+                  border: '1px solid #e0e3e7',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  color: '#5f6368',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
                 title="Notifications"
               >
-                <Bell className="w-4 h-4" />
+                <Bell size={16} />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-cyan-400 rounded-full animate-ping" />
-                )}
-                {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-cyan-400 rounded-full" />
+                  <span style={{ position: 'absolute', top: '4px', right: '4px', width: '8px', height: '8px', background: '#ea4335', borderRadius: '50%' }} />
                 )}
               </button>
 
               {/* Help Center Button */}
               <button
                 onClick={() => setIsHelpOpen(true)}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl border border-transparent hover:border-slate-800 transition-all"
-                title="Help & Guides"
+                style={{
+                  padding: '0.45rem',
+                  background: '#f8fafd',
+                  border: '1px solid #e0e3e7',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  color: '#5f6368',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Help & Documentation"
               >
-                <HelpCircle className="w-4 h-4" />
-              </button>
-
-              {/* Support Modal Button */}
-              <button
-                onClick={() => setIsSupportOpen(true)}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl border border-transparent hover:border-slate-800 transition-all"
-                title="Support & Feedback"
-              >
-                <LifeBuoy className="w-4 h-4" />
+                <HelpCircle size={16} />
               </button>
 
               {/* Settings Modal Button */}
               <button
                 onClick={() => setIsSettingsOpen(true)}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl border border-transparent hover:border-slate-800 transition-all"
+                style={{
+                  padding: '0.45rem',
+                  background: '#f8fafd',
+                  border: '1px solid #e0e3e7',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  color: '#5f6368',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
                 title="Preferences"
               >
-                <Settings className="w-4 h-4" />
+                <Settings size={16} />
               </button>
 
-              <div className="h-6 w-px bg-slate-800 mx-1 hidden sm:block" />
+              <div style={{ width: '1px', height: '24px', background: '#e0e3e7', margin: '0 0.25rem' }} />
 
-              {/* User Profile / Logout */}
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-cyan-400 font-bold text-xs">
-                  {currentUser?.display_name ? currentUser.display_name[0].toUpperCase() : 'U'}
+              {/* User Profile Chip */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.25rem 0.5rem', borderRadius: '9999px', background: '#f8fafd', border: '1px solid #e0e3e7' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#1a73e8', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700 }}>
+                  {currentUser?.display_name ? currentUser.display_name[0].toUpperCase() : 'A'}
                 </div>
-                <div className="hidden lg:block text-left">
-                  <div className="text-xs font-semibold text-white truncate max-w-[120px]">
-                    {currentUser?.display_name || 'User'}
+                <div style={{ textAlign: 'left', lineHeight: 1.2 }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#202124', maxWidth: '120px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {currentUser?.display_name || 'Admin Owner'}
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate max-w-[120px]">
-                    {currentUser?.email || ''}
+                  <div style={{ fontSize: '0.65rem', color: '#5f6368' }}>
+                    {isDemoMode ? 'Demo Mode' : 'Owner'}
                   </div>
                 </div>
 
                 {onLogout && (
                   <button
                     onClick={onLogout}
-                    className="text-slate-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-red-500/10 transition-colors"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5f6368', padding: '2px 4px', display: 'flex', alignItems: 'center' }}
                     title="Sign Out"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <LogOut size={14} />
                   </button>
                 )}
               </div>
             </div>
           </header>
 
-          {/* Main Dashboard Canvas Body */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#090D16]">
-            <div className="max-w-7xl mx-auto">{children}</div>
+          {/* Main Dashboard Canvas */}
+          <main style={{ flex: 1, overflowY: 'auto', background: '#f8fafd', padding: '1.25rem' }}>
+            <div style={{ maxWidth: '1440px', margin: '0 auto' }}>{children}</div>
           </main>
         </div>
       </div>
@@ -365,6 +572,18 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
         isOpen={isTourOpen}
         onClose={() => setIsTourOpen(false)}
         onNavigateTab={(tab) => onTabChange(tab)}
+      />
+
+      {/* In-App AI Gateway & Key Manager Modal */}
+      <GatewaySettingsModal
+        isOpen={isGatewaySettingsOpen}
+        onClose={() => setIsGatewaySettingsOpen(false)}
+      />
+
+      {/* Slack & Microsoft Teams Channel Bridge Modal */}
+      <EnterpriseChatBridgeModal
+        isOpen={isChatBridgeOpen}
+        onClose={() => setIsChatBridgeOpen(false)}
       />
     </div>
   );

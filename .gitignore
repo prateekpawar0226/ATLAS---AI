@@ -70,3 +70,7 @@ docker-data/
 postgres_data/
 backend/data/
 data/
+*.db
+*.sqlite
+*.sqlite3
+

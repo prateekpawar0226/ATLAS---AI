@@ -18,11 +18,14 @@ import {
   CheckCircle2,
   Wrench,
   Brain,
+  Volume2,
 } from 'lucide-react';
 import { Employee, Conversation, Message } from '../types';
 import { apiService } from '../services/api';
 import { KnowledgeManager } from './KnowledgeManager';
 import { MemoryManager } from './MemoryManager';
+import { TreeOfThoughtVisualizer } from './TreeOfThoughtVisualizer';
+import { audioSynthesizer } from '../utils/audioSynthesis';
 
 interface ConversationWorkspaceProps {
   employee: Employee | null;
@@ -394,7 +397,26 @@ export const ConversationWorkspace: React.FC<ConversationWorkspaceProps> = ({ em
                 </div>
                 <div className="message-bubble-wrapper">
                   <div className="message-meta-header">
-                    <span className="sender-name">{isUser ? 'You' : employee.name}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <span className="sender-name">{isUser ? 'You' : employee.name}</span>
+                      {!isUser && (
+                        <button
+                          onClick={() => audioSynthesizer.speak(msg.content, employee.name)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            padding: '0 0.2rem',
+                            color: '#1a73e8',
+                            display: 'flex',
+                            alignItems: 'center',
+                          }}
+                          title="Read out response aloud (Voice Synthesis)"
+                        >
+                          <Volume2 size={13} />
+                        </button>
+                      )}
+                    </div>
                     <span className="message-time">
                       {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
@@ -443,6 +465,14 @@ export const ConversationWorkspace: React.FC<ConversationWorkspaceProps> = ({ em
                         ))}
                       </div>
                     </div>
+                  )}
+
+                  {/* Tree of Thought Reasoning Visualizer */}
+                  {!isUser && (
+                    <TreeOfThoughtVisualizer
+                      employeeName={employee.name}
+                      taskGoal={msg.content.slice(0, 80)}
+                    />
                   )}
                 </div>
               </div>

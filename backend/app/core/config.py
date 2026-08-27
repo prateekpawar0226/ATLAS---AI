@@ -1,4 +1,5 @@
 import json
+import os
 from typing import List, Optional, Union
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,7 +15,8 @@ class Settings(BaseSettings):
 
     # Application Meta
     PROJECT_NAME: str = "ATLAS AI Employee OS"
-    VERSION: str = "0.15.0"
+    VERSION: str = "1.0.0"
+    RELEASE_CANDIDATE: str = "1.0.0-rc.1"
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
@@ -56,13 +58,19 @@ class Settings(BaseSettings):
 
     @property
     def sync_database_url(self) -> str:
-        """Returns the PostgreSQL connection string.
+        """Returns the PostgreSQL/SQLite connection string.
         Uses DATABASE_URL if explicitly provided, otherwise constructs it from components.
         """
         if self.DATABASE_URL:
             # Normalize postgres:// -> postgresql:// for SQLAlchemy compatibility
             if self.DATABASE_URL.startswith("postgres://"):
                 return self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
+            if self.DATABASE_URL.startswith("sqlite:///./"):
+                # Normalize relative SQLite paths to the repository root directory
+                root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+                db_filename = self.DATABASE_URL[len("sqlite:///./"):]
+                abs_db_path = os.path.join(root_dir, db_filename).replace("\\", "/")
+                return f"sqlite:///{abs_db_path}"
             return self.DATABASE_URL
         return (
             f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
@@ -72,6 +80,7 @@ class Settings(BaseSettings):
     # AI Gateway & LLM Provider Settings
     AI_PROVIDER: str = "openai_compatible"
     AI_API_KEY: Optional[str] = None
+    AI_API_KEYS: Optional[str] = None
     AI_MODEL: str = "gpt-4o-mini"
     AI_API_BASE: str = "https://api.openai.com/v1"
     AI_TIMEOUT_SECONDS: float = 30.0

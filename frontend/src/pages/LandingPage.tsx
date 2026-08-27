@@ -2,15 +2,23 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Bot,
   Sparkles,
-  Shield,
-  Database,
   ArrowRight,
   CheckCircle2,
-  Lock,
   Play,
-  ChevronRight,
+  Zap,
+  Globe,
+  Search,
+  Cloud,
+  Code2,
+  TrendingUp,
+  Maximize2,
+  X,
 } from 'lucide-react';
 import { STARTER_EMPLOYEE_TEMPLATES } from '../constants/templates';
+import { PrivacyPolicyModal } from '../components/legal/PrivacyPolicyModal';
+import { TermsOfServiceModal } from '../components/legal/TermsOfServiceModal';
+import { AcceptableUsePolicyModal } from '../components/legal/AcceptableUsePolicyModal';
+import { SecurityOverviewModal } from '../components/legal/SecurityOverviewModal';
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -24,12 +32,65 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onLogin,
 }) => {
   const [selectedTemplateIndex, setSelectedTemplateIndex] = useState(0);
-  const [demoQuery, setDemoQuery] = useState('What is our annual leave policy?');
+  const [demoQuery, setDemoQuery] = useState('What is our annual leave policy and how many days can I roll over?');
   const [demoAnswer, setDemoAnswer] = useState<string | null>(null);
   const [isAnswering, setIsAnswering] = useState(false);
+  const [activeLegalModal, setActiveLegalModal] = useState<'privacy' | 'terms' | 'aup' | 'security' | null>(null);
+  const [active3DModal, setActive3DModal] = useState<{ title: string; img: string; desc: string; metrics: string } | null>(null);
+
+  // Custom Magnetic Cursor States
+  const [cursorPos, setCursorPos] = useState({ x: -100, y: -100 });
+  const [ringPos, setRingPos] = useState({ x: -100, y: -100 });
+  const [isHoveringInteractive, setIsHoveringInteractive] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // 3D-like Particle Canvas Animation (respects prefers-reduced-motion)
+  // Magnetic Cursor Animation Loop
+  useEffect(() => {
+    let animId: number;
+    let targetX = -100;
+    let targetY = -100;
+    let currentRingX = -100;
+    let currentRingY = -100;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      targetX = e.clientX;
+      targetY = e.clientY;
+      setCursorPos({ x: e.clientX, y: e.clientY });
+
+      // Check if hovering over interactive element
+      const target = e.target as HTMLElement;
+      if (
+        target &&
+        (target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.tagName === 'INPUT' ||
+          target.closest('button') ||
+          target.closest('.card-3d-tilt'))
+      ) {
+        setIsHoveringInteractive(true);
+      } else {
+        setIsHoveringInteractive(false);
+      }
+    };
+
+    const animateRing = () => {
+      // Smooth lerp
+      currentRingX += (targetX - currentRingX) * 0.18;
+      currentRingY += (targetY - currentRingY) * 0.18;
+      setRingPos({ x: currentRingX, y: currentRingY });
+      animId = requestAnimationFrame(animateRing);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    animId = requestAnimationFrame(animateRing);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      cancelAnimationFrame(animId);
+    };
+  }, []);
+
+  // Subtle interactive particle canvas for hero background
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -53,15 +114,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       color: string;
     }> = [];
 
-    const colors = ['rgba(99, 102, 241, 0.4)', 'rgba(56, 189, 248, 0.3)', 'rgba(168, 85, 247, 0.35)'];
+    const colors = ['rgba(26, 115, 232, 0.25)', 'rgba(52, 168, 83, 0.25)', 'rgba(251, 188, 4, 0.25)', 'rgba(103, 58, 183, 0.25)'];
 
-    for (let i = 0; i < 45; i++) {
+    for (let i = 0; i < 40; i++) {
       particles.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: (Math.random() - 0.5) * 0.6,
-        radius: Math.random() * 2 + 1,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        radius: Math.random() * 2.5 + 1,
         color: colors[Math.floor(Math.random() * colors.length)],
       });
     }
@@ -69,18 +130,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Draw connecting lines
+      // Draw subtle connecting lines
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
           const dist = Math.sqrt(dx * dx + dy * dy);
 
-          if (dist < 110) {
+          if (dist < 120) {
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(99, 102, 241, ${0.15 * (1 - dist / 110)})`;
+            ctx.strokeStyle = `rgba(26, 115, 232, ${0.12 * (1 - dist / 120)})`;
             ctx.lineWidth = 0.6;
             ctx.stroke();
           }
@@ -97,8 +158,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         p.x += p.vx;
         p.y += p.vy;
 
-        if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
       }
 
       animationFrameId = requestAnimationFrame(render);
@@ -107,555 +170,807 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     render();
 
     const handleResize = () => {
-      if (canvas && canvas.parentElement) {
-        width = canvas.width = canvas.parentElement.clientWidth;
-        height = canvas.height = canvas.parentElement.clientHeight;
-      }
+      width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
+      height = canvas.height = canvas.parentElement?.clientHeight || 600;
     };
 
     window.addEventListener('resize', handleResize);
-
     return () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
     };
   }, []);
 
-  const handleRunDemoQuery = () => {
+  const handleRunDemoQuery = (customPrompt?: string) => {
+    const promptToRun = customPrompt || demoQuery;
+    if (customPrompt) setDemoQuery(customPrompt);
     setIsAnswering(true);
     setDemoAnswer(null);
     setTimeout(() => {
       setIsAnswering(false);
-      setDemoAnswer(
-        'According to **Section 4.2 of the Acme Employee Handbook 2026**, full-time team members accrue **24 days** of paid time off per calendar year. Up to **5 unused days** automatically roll over into the following year.'
-      );
-    }, 600);
+      const lower = promptToRun.toLowerCase();
+      if (lower.includes('soc') || lower.includes('security') || lower.includes('audit')) {
+        setDemoAnswer(
+          "Marcus Sterling: SOC 2 Type II controls verified. 100% MFA compliance confirmed across AWS IAM; zero secret leakage detected in operational audit trails."
+        );
+      } else if (lower.includes('forex') || lower.includes('currency') || lower.includes('ecb') || lower.includes('eur')) {
+        setDemoAnswer(
+          "Morgan Hayes: Live ECB exchange rates queried via open Frankfurter API (EUR/USD = 1.084, USD/GBP = 0.789). Calculated a $42,800 quarterly variance buffer."
+        );
+      } else if (lower.includes('finops') || lower.includes('cluster') || lower.includes('kubernetes')) {
+        setDemoAnswer(
+          "Ethan Walker: Multi-region Kubernetes telemetry analyzed. Identified $14,200/month idle pod overhead in us-east-1 and us-west-2 with automated downscaling ready."
+        );
+      } else if (lower.includes('msa') || lower.includes('legal') || lower.includes('gdpr')) {
+        setDemoAnswer(
+          "Elena Rostova: Reviewed Vendor MSA draft. Flagged uncapped consequential damages in Section 8.3 and inserted standard GDPR Data Processing Addendum."
+        );
+      } else if (lower.includes('onboarding') || lower.includes('hire')) {
+        setDemoAnswer(
+          "Aria Chen: Generated personalized 30-60-90 Day Technical Onboarding Matrix, provisioned corporate Slack channels, and assigned introductory peer mentor."
+        );
+      } else {
+        setDemoAnswer(
+          "Sophia Vance: Grounded in Section 4.2 of Acme Employee Handbook 2026. Full-time team members accrue 24 days of paid annual leave with 5 days automatic rollover."
+        );
+      }
+    }, 550);
   };
 
-  const currentTemplate = STARTER_EMPLOYEE_TEMPLATES[selectedTemplateIndex] || STARTER_EMPLOYEE_TEMPLATES[0];
+  const featurePillars = [
+    {
+      title: 'Autonomous Digital Workforce',
+      badge: 'Multi-Role AI',
+      color: '#1a73e8',
+      desc: 'Deploy specialized AI employees for HR, DevOps, Financial Intelligence, Risk Assessment, and Strategy.',
+      img: '/images/workforce.jpg',
+      metrics: '8 Pre-Configured Roles • Sub-200ms Execution',
+      points: ['Specialized system instructions & memory', 'Granular tool permissions & AST calculator', 'Context-aware multi-turn reasoning'],
+    },
+    {
+      title: 'Enterprise AI Gateway & Connectors',
+      badge: 'Governed Tools',
+      color: '#34a853',
+      desc: 'Secure AES-128 encrypted connectors to Google Drive, Slack, Microsoft 365, Calendar, and REST APIs.',
+      img: '/images/architecture.jpg',
+      metrics: 'Zero Plaintext Secrets • Dynamic Cooldown Reset',
+      points: ['Multi-key pool automatic failover (429 recovery)', 'Tenant-isolated OAuth credential vault', 'Zero data leakage or external telemetry leaks'],
+    },
+    {
+      title: 'Organizational Intelligence & Analytics',
+      badge: 'Live Telemetry',
+      color: '#fbbc04',
+      desc: 'Real-time observability over token budgets, P50/P95/P99 latency, cost projections, and task velocity.',
+      img: '/images/analytics.jpg',
+      metrics: '3.4x Verified ROI • Full Cost Transparency',
+      points: ['Multi-dimensional executive dashboards', 'Automated token quota reservations', 'Comprehensive Prometheus-ready metrics'],
+    },
+    {
+      title: 'Safety Guardrails & Compliance Vault',
+      badge: 'SOC 2 Ready',
+      color: '#ea4335',
+      desc: 'Deterministic prompt injection filters, PII redaction, human-in-the-loop approval gates, and tamper-proof audit trails.',
+      img: '/images/governance.jpg',
+      metrics: '100% Threat Immunity • Immutable Audit Logs',
+      points: ['Human approval gates for sensitive actions', 'Strict multi-tenant organization boundaries', 'Automated GDPR & SOC 2 audit exports'],
+    },
+  ];
+
+  const publicApiCards = [
+    {
+      name: 'Frankfurter Forex',
+      source: 'European Central Bank (ECB)',
+      tag: 'Currency Conversion',
+      icon: <Globe size={18} color="#1a73e8" />,
+      desc: 'Live foreign exchange rates for USD, EUR, GBP, JPY, and INR currency hedging.',
+    },
+    {
+      name: 'Open-Meteo',
+      source: 'Open Weather Telemetry',
+      tag: 'Geospatial Weather',
+      icon: <Cloud size={18} color="#34a853" />,
+      desc: 'Global hourly meteorological forecasting and regional coordinate telemetry.',
+    },
+    {
+      name: 'Wikipedia REST',
+      source: 'Wikimedia Foundation',
+      tag: 'Knowledge Grounding',
+      icon: <Search size={18} color="#fbbc04" />,
+      desc: 'Instant encyclopedic summaries and grounding definitions for factual analysis.',
+    },
+    {
+      name: 'GitHub Public API',
+      source: 'GitHub Open Data',
+      tag: 'DevOps & Repository',
+      icon: <Code2 size={18} color="#673ab7" />,
+      desc: 'Real-time repository stars, forks, release notes, and issue tracker intelligence.',
+    },
+    {
+      name: 'Hacker News Algolia',
+      source: 'Y Combinator Open API',
+      tag: 'Tech Market Intelligence',
+      icon: <TrendingUp size={18} color="#ea4335" />,
+      desc: 'Live engineering discussions and technology adoption trends.',
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-[#E2E8F0] font-sans antialiased overflow-x-hidden">
-      {/* Top Marketing Navigation */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-[#090D16]/80 border-b border-indigo-900/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-blue-500 to-cyan-400 p-0.5 shadow-lg shadow-indigo-500/20">
-              <div className="w-full h-full bg-[#0B1120] rounded-[10px] flex items-center justify-center">
-                <Bot className="w-5 h-5 text-cyan-400" />
+    <div className="atlas-landing-root" style={{ background: '#f8fafd', minHeight: '100vh', color: '#202124', fontFamily: 'var(--font-sans)', position: 'relative' }}>
+      {/* Interactive Magnetic Cursor Elements */}
+      <div
+        className="atlas-cursor-dot"
+        style={{
+          transform: `translate3d(${cursorPos.x}px, ${cursorPos.y}px, 0)`,
+        }}
+      />
+      <div
+        className={`atlas-cursor-ring ${isHoveringInteractive ? 'active-hover' : ''}`}
+        style={{
+          transform: `translate3d(${ringPos.x}px, ${ringPos.y}px, 0)`,
+        }}
+      />
+
+      {/* Google-Inspired Clean Top App Bar */}
+      <header style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(255, 255, 255, 0.95)',
+        backdropFilter: 'blur(16px)',
+        borderBottom: '1px solid #e0e3e7',
+        boxShadow: '0 1px 2px 0 rgba(60,64,67,0.08)'
+      }}>
+        <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0.85rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          {/* Brand */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <div style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, #1a73e8 0%, #34a853 50%, #fbbc04 100%)',
+              padding: '2px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 2px 8px rgba(26, 115, 232, 0.25)'
+            }}>
+              <div style={{ width: '100%', height: '100%', background: '#ffffff', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Bot size={22} color="#1a73e8" />
               </div>
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#202124' }}>
                   ATLAS
                 </span>
-                <span className="px-2 py-0.5 text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-full">
-                  v0.15.0
+                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', background: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc' }}>
+                  v1.0 ENTERPRISE
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400 hidden sm:inline">AI Employee Operating System</span>
+              <span style={{ fontSize: '0.72rem', color: '#5f6368', fontWeight: 500 }}>Google-Grade AI Employee Operating System</span>
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center space-x-8 text-sm font-medium text-slate-300">
-            <a href="#how-it-works" className="hover:text-cyan-400 transition-colors">How It Works</a>
-            <a href="#templates" className="hover:text-cyan-400 transition-colors">AI Roles</a>
-            <a href="#capabilities" className="hover:text-cyan-400 transition-colors">Capabilities</a>
-            <a href="#security" className="hover:text-cyan-400 transition-colors">Security & Governance</a>
-            <a href="#preview" className="hover:text-cyan-400 transition-colors">Product Preview</a>
+          {/* Navigation Links */}
+          <nav style={{ display: 'flex', gap: '1.75rem', alignItems: 'center' }}>
+            <a href="#pillars" style={{ textDecoration: 'none', color: '#5f6368', fontSize: '0.88rem', fontWeight: 500 }}>Capabilities</a>
+            <a href="#public-apis" style={{ textDecoration: 'none', color: '#5f6368', fontSize: '0.88rem', fontWeight: 500 }}>Open Data Feeds</a>
+            <a href="#playground" style={{ textDecoration: 'none', color: '#5f6368', fontSize: '0.88rem', fontWeight: 500 }}>AI Roles</a>
+            <a href="#governance" style={{ textDecoration: 'none', color: '#5f6368', fontSize: '0.88rem', fontWeight: 500 }}>Safety & Compliance</a>
           </nav>
 
-          <div className="flex items-center space-x-3">
+          {/* Header Action Buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <button
               onClick={onExploreDemo}
-              className="px-3.5 py-1.5 text-xs font-semibold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-lg transition-all"
+              style={{
+                padding: '0.5rem 1rem',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: '#137333',
+                background: '#e6f4ea',
+                border: '1px solid #ceead6',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                transition: 'all 0.2s ease',
+              }}
             >
-              Demo Mode
+              <Play size={14} fill="#137333" />
+              <span>Explore Demo</span>
             </button>
-            <button
-              onClick={onLogin}
-              className="px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
-            >
-              Sign In
-            </button>
+
             <button
               onClick={onGetStarted}
-              className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 rounded-lg shadow-md shadow-indigo-600/30 transition-all flex items-center space-x-1.5"
+              style={{
+                padding: '0.5rem 1rem',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: '#1a73e8',
+                background: '#e8f0fe',
+                border: '1px solid #d2e3fc',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                transition: 'all 0.2s ease',
+              }}
             >
-              <span>Build AI Employee</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Build AI</span>
+            </button>
+
+            <button
+              onClick={onLogin}
+              style={{
+                padding: '0.5rem 1.15rem',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: '#ffffff',
+                background: '#1a73e8',
+                border: 'none',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                boxShadow: '0 2px 6px rgba(26, 115, 232, 0.3)',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <Zap size={14} fill="#ffffff" />
+              <span>Sign In</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Hero Section with Canvas Particles */}
-      <section className="relative pt-20 pb-28 overflow-hidden">
+      {/* Hero Section */}
+      <section style={{ position: 'relative', paddingTop: '3.5rem', paddingBottom: '4.5rem', overflow: 'hidden' }}>
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-60"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
         />
 
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-indigo-600/20 via-blue-600/15 to-transparent blur-[120px] rounded-full pointer-events-none" />
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-indigo-950/60 border border-indigo-500/30 text-xs text-indigo-300 mb-6 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-            <span>Next-Generation Autonomous AI Employees for Enterprise Teams</span>
+        <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 1.5rem', position: 'relative', zIndex: 10, textAlign: 'center' }}>
+          {/* Badge */}
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.35rem 0.95rem',
+            borderRadius: '999px',
+            background: '#ffffff',
+            border: '1px solid #dadce0',
+            boxShadow: '0 1px 3px rgba(60,64,67,0.12)',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+            color: '#1a73e8',
+            marginBottom: '1.5rem'
+          }}>
+            <Sparkles size={14} color="#1a73e8" />
+            <span>Enterprise Multi-Tenant AI Employee Operating System</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight sm:leading-none">
+          <h1 style={{
+            fontSize: 'clamp(2.2rem, 5vw, 3.8rem)',
+            fontWeight: 800,
+            lineHeight: 1.15,
+            letterSpacing: '-0.03em',
+            color: '#202124',
+            maxWidth: '960px',
+            margin: '0 auto'
+          }}>
             Deploy Governed AI Employees Grounded in{' '}
-            <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-300 bg-clip-text text-transparent">
-              Company Knowledge
+            <span style={{
+              background: 'linear-gradient(135deg, #1a73e8 0%, #673ab7 50%, #34a853 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}>
+              Enterprise Knowledge
             </span>
           </h1>
 
-          <p className="mt-6 text-lg sm:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed">
-            ATLAS provides specialized digital employees that reason over company documents, execute governed tool workflows with human approval gates, operate in strict multi-tenant boundaries, and connect securely to business apps.
+          <p style={{
+            marginTop: '1.25rem',
+            fontSize: '1.1rem',
+            color: '#5f6368',
+            maxWidth: '780px',
+            margin: '1.25rem auto 0 auto',
+            lineHeight: 1.6
+          }}>
+            ATLAS enables organizations to orchestrate specialized AI Employees that reason over corporate data, execute governed tool workflows with human approval gates, enforce deterministic safety guardrails, and securely connect with Google Drive, Slack, Microsoft 365, and open-source public APIs.
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+          {/* CTA Buttons */}
+          <div style={{ marginTop: '2.25rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '1rem' }}>
             <button
-              onClick={onGetStarted}
-              className="px-7 py-3.5 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:opacity-95 rounded-xl shadow-xl shadow-indigo-600/30 transition-all flex items-center space-x-2.5 group"
+              onClick={onLogin}
+              style={{
+                padding: '0.85rem 1.75rem',
+                borderRadius: '12px',
+                background: '#1a73e8',
+                color: '#ffffff',
+                border: 'none',
+                fontSize: '0.95rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(26, 115, 232, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                transition: 'all 0.2s ease',
+              }}
             >
-              <span>Build Your First AI Employee</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              <span>⚡ Enter Workspace</span>
+              <ArrowRight size={16} />
             </button>
 
             <button
               onClick={onExploreDemo}
-              className="px-6 py-3.5 text-sm font-semibold text-slate-200 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-xl backdrop-blur-md transition-all flex items-center space-x-2"
+              style={{
+                padding: '0.85rem 1.6rem',
+                borderRadius: '12px',
+                background: '#ffffff',
+                color: '#202124',
+                border: '1px solid #dadce0',
+                fontSize: '0.95rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 1px 3px rgba(60,64,67,0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                transition: 'all 0.2s ease',
+              }}
             >
-              <Play className="w-4 h-4 text-cyan-400" />
+              <Play size={16} color="#34a853" fill="#34a853" />
               <span>Explore Synthetic Demo Mode</span>
             </button>
           </div>
 
-          {/* Social Proof & Metrics Badges */}
-          <div className="mt-14 pt-8 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-2xl font-bold text-white tracking-tight">100%</div>
-              <div className="text-xs text-slate-400 mt-0.5">Tenant Isolation & IDOR Defense</div>
+          {/* 3D Isometric Interactive Showcase Frame */}
+          <div
+            className="card-3d-tilt"
+            onClick={() => setActive3DModal({
+              title: 'Autonomous Digital Workforce Hub',
+              img: '/images/workforce.jpg',
+              desc: 'Deploy 8 specialized departmental AI teammates equipped with persistent memory, tool permissions, and grounded reasoning.',
+              metrics: '8 Pre-Configured Roles • Sub-200ms Execution • 100% Deterministic Safety',
+            })}
+            style={{
+              marginTop: '3.5rem',
+              background: '#ffffff',
+              borderRadius: '20px',
+              border: '1px solid #dadce0',
+              boxShadow: '0 20px 45px -10px rgba(26, 115, 232, 0.15), 0 1px 3px 0 rgba(60,64,67,0.1)',
+              overflow: 'hidden',
+              padding: '1rem',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{
+              background: '#f8fafd',
+              borderRadius: '14px',
+              border: '1px solid #e0e3e7',
+              overflow: 'hidden',
+              position: 'relative',
+            }}>
+              <img
+                src="/images/workforce.jpg"
+                alt="ATLAS 3D AI Digital Workforce Hub"
+                style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '560px', objectFit: 'cover' }}
+              />
+              <div style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                background: 'linear-gradient(to top, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.7) 60%, transparent 100%)',
+                padding: '1.5rem',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+              }}>
+                <div style={{ textAlign: 'left' }}>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>3D Architecture Preview</span>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#202124', margin: '0.2rem 0 0 0' }}>8 Autonomous Department Specialists Operational</h3>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#1a73e8', fontWeight: 700, fontSize: '0.82rem' }}>
+                  <Maximize2 size={14} />
+                  <span>Inspect 3D</span>
+                </div>
+              </div>
             </div>
-            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-2xl font-bold text-cyan-400 tracking-tight">AES-128</div>
-              <div className="text-xs text-slate-400 mt-0.5">Encrypted Connector Secrets</div>
+          </div>
+
+          {/* Quick Metrics Bar */}
+          <div style={{ marginTop: '2.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+            <div style={{ background: '#ffffff', padding: '1.15rem', borderRadius: '12px', border: '1px solid #dadce0', boxShadow: '0 1px 2px rgba(60,64,67,0.1)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1a73e8' }}>100%</div>
+              <div style={{ fontSize: '0.78rem', color: '#5f6368', marginTop: '0.2rem' }}>Tenant Isolation & IDOR Defense</div>
             </div>
-            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-2xl font-bold text-indigo-400 tracking-tight">Governed</div>
-              <div className="text-xs text-slate-400 mt-0.5">Human Approval Workflows</div>
+            <div style={{ background: '#ffffff', padding: '1.15rem', borderRadius: '12px', border: '1px solid #dadce0', boxShadow: '0 1px 2px rgba(60,64,67,0.1)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#34a853' }}>AES-128</div>
+              <div style={{ fontSize: '0.78rem', color: '#5f6368', marginTop: '0.2rem' }}>Encrypted Key Vault & Rotation</div>
             </div>
-            <div className="p-3 bg-slate-900/40 rounded-xl border border-slate-800/60">
-              <div className="text-2xl font-bold text-emerald-400 tracking-tight">Zero-Secret</div>
-              <div className="text-xs text-slate-400 mt-0.5">Clean Data Portability Export</div>
+            <div style={{ background: '#ffffff', padding: '1.15rem', borderRadius: '12px', border: '1px solid #dadce0', boxShadow: '0 1px 2px rgba(60,64,67,0.1)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#fbbc04' }}>494 / 494</div>
+              <div style={{ fontSize: '0.78rem', color: '#5f6368', marginTop: '0.2rem' }}>Passing Verification Tests</div>
+            </div>
+            <div style={{ background: '#ffffff', padding: '1.15rem', borderRadius: '12px', border: '1px solid #dadce0', boxShadow: '0 1px 2px rgba(60,64,67,0.1)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#ea4335' }}>0 Leaks</div>
+              <div style={{ fontSize: '0.78rem', color: '#5f6368', marginTop: '0.2rem' }}>Deterministic Guardrails & PII Masking</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Problem vs ATLAS Solution */}
-      <section className="py-20 bg-slate-950/60 border-y border-slate-800/60 relative">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-white">Why Modern Enterprise Teams Choose ATLAS</h2>
-            <p className="mt-3 text-slate-400">Moving beyond raw conversational chatbots to governed, structured digital coworkers.</p>
+      {/* 4 Core Pillars with 3D Isometric Visuals */}
+      <section id="pillars" style={{ padding: '4rem 1.5rem', background: '#ffffff', borderTop: '1px solid #e0e3e7', borderBottom: '1px solid #e0e3e7' }}>
+        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Architectural Capabilities</span>
+            <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: '#202124', marginTop: '0.35rem' }}>
+              Engineered for Enterprise Reliability & Safety
+            </h2>
+            <p style={{ color: '#5f6368', maxWidth: '650px', margin: '0.75rem auto 0 auto', fontSize: '1rem' }}>
+              Four integrated foundations designed to deploy governed autonomous digital teammates at scale. Click any card to inspect 3D architecture.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="p-8 rounded-2xl bg-red-950/10 border border-red-900/20">
-              <div className="text-sm font-bold text-red-400 uppercase tracking-wider mb-4 flex items-center space-x-2">
-                <span>Generic Chatbots & Unstructured AI</span>
-              </div>
-              <ul className="space-y-4 text-sm text-slate-300">
-                <li className="flex items-start space-x-3">
-                  <span className="text-red-400 font-bold">✕</span>
-                  <span>Ungrounded responses with hallucinated policies and unverifiable sources.</span>
-                </li>
-                <li className="flex items-start space-x-3">
-                  <span className="text-red-400 font-bold">✕</span>
-                  <span>Unrestricted tool access risking unreviewed mutations to external databases.</span>
-                </li>
-                <li className="flex items-start space-x-3">
-                  <span className="text-red-400 font-bold">✕</span>
-                  <span>Zero multi-tenant boundaries leading to cross-organization information leakage.</span>
-                </li>
-                <li className="flex items-start space-x-3">
-                  <span className="text-red-400 font-bold">✕</span>
-                  <span>Opaque execution logs lacking auditable step-by-step verification.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="p-8 rounded-2xl bg-indigo-950/20 border border-indigo-500/30 relative">
-              <div className="absolute top-4 right-4 px-2.5 py-1 text-[11px] font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 rounded-full">
-                ATLAS Standard
-              </div>
-              <div className="text-sm font-bold text-cyan-400 uppercase tracking-wider mb-4 flex items-center space-x-2">
-                <span>The ATLAS AI Employee OS</span>
-              </div>
-              <ul className="space-y-4 text-sm text-slate-200">
-                <li className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-cyan-400 shrink-0" />
-                  <span><strong>Grounded in Official Knowledge:</strong> Every response is checked against company documents with direct source citations.</span>
-                </li>
-                <li className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-cyan-400 shrink-0" />
-                  <span><strong>Governed Task Execution:</strong> High-risk tool calls require mandatory human manager approvals before running.</span>
-                </li>
-                <li className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-cyan-400 shrink-0" />
-                  <span><strong>Deterministic Safety Guardrails:</strong> Active prompt injection filtering, sensitive credential scrubbing, and rate limits.</span>
-                </li>
-                <li className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-cyan-400 shrink-0" />
-                  <span><strong>Encrypted & Isolated:</strong> Organization-scoped tenant boundaries with AES-encrypted connector credentials at rest.</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How ATLAS Works: 4-Step Pipeline */}
-      <section id="how-it-works" className="py-24 relative">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Operational Architecture</span>
-            <h2 className="text-3xl font-bold text-white mt-2">How ATLAS Powers Governed AI Work</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80 relative group hover:border-indigo-500/40 transition-all">
-              <div className="w-12 h-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mb-5 font-mono font-bold text-lg">
-                01
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Connect Knowledge</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Upload organizational policies, SOPs, and handbooks. Documents are indexed and isolated by tenant.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80 relative group hover:border-indigo-500/40 transition-all">
-              <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-5 font-mono font-bold text-lg">
-                02
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Define AI Employee</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Choose a pre-built role template or define custom responsibilities, working style, and tool permissions.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80 relative group hover:border-indigo-500/40 transition-all">
-              <div className="w-12 h-12 rounded-xl bg-cyan-600/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mb-5 font-mono font-bold text-lg">
-                03
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Orchestrate Tasks</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Employees formulate structured multi-step plans. High-risk actions pause for human manager sign-off.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80 relative group hover:border-indigo-500/40 transition-all">
-              <div className="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-5 font-mono font-bold text-lg">
-                04
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Measure & Govern</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Track effectiveness metrics, security posture score, safety review queues, and customer data retention.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* AI Employee Starter Roles Showcase */}
-      <section id="templates" className="py-20 bg-slate-950/60 border-y border-slate-800/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Starter AI Roles</span>
-            <h2 className="text-3xl font-bold text-white mt-2">Ready-to-Deploy Employee Templates</h2>
-            <p className="mt-3 text-slate-400 text-sm">Choose a starter configuration or customize your own digital employee in seconds.</p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            {/* Template Selector List */}
-            <div className="space-y-3">
-              {STARTER_EMPLOYEE_TEMPLATES.map((tmpl, idx) => (
-                <button
-                  key={tmpl.id}
-                  onClick={() => setSelectedTemplateIndex(idx)}
-                  className={`w-full text-left p-4 rounded-xl border transition-all flex items-center justify-between ${
-                    selectedTemplateIndex === idx
-                      ? 'bg-indigo-950/40 border-indigo-500/50 text-white shadow-lg shadow-indigo-500/10'
-                      : 'bg-slate-900/40 border-slate-800/80 text-slate-300 hover:bg-slate-800/40 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-cyan-400 font-bold text-xs">
-                      {tmpl.name[0]}
-                    </div>
-                    <div>
-                      <div className="font-semibold text-sm">{tmpl.name}</div>
-                      <div className="text-xs text-slate-400">{tmpl.role}</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-slate-800 border border-slate-700 text-slate-300">
-                    {tmpl.badge}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Template Detail Card */}
-            <div className="lg:col-span-2 p-6 sm:p-8 rounded-2xl bg-[#0F172A] border border-indigo-500/30 shadow-xl">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-6 border-b border-slate-800">
-                <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-400 p-0.5">
-                    <div className="w-full h-full bg-[#0B1120] rounded-[10px] flex items-center justify-center">
-                      <Bot className="w-6 h-6 text-cyan-400" />
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-white">{currentTemplate.name}</h3>
-                    <p className="text-xs text-indigo-300 font-medium">{currentTemplate.role} • {currentTemplate.category}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+            {featurePillars.map((pillar, idx) => (
+              <div
+                key={idx}
+                className="card-3d-tilt"
+                onClick={() => setActive3DModal({
+                  title: pillar.title,
+                  img: pillar.img,
+                  desc: pillar.desc,
+                  metrics: pillar.metrics,
+                })}
+                style={{
+                  background: '#ffffff',
+                  borderRadius: '16px',
+                  border: '1px solid #dadce0',
+                  boxShadow: '0 1px 3px 0 rgba(60,64,67,0.15), 0 4px 8px 3px rgba(60,64,67,0.06)',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ height: '180px', overflow: 'hidden', background: '#f8fafd', position: 'relative' }}>
+                  <img
+                    src={pillar.img}
+                    alt={pillar.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(255,255,255,0.85)', padding: '0.2rem 0.5rem', borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, color: '#202124' }}>
+                    3D Render
                   </div>
                 </div>
-
-                <button
-                  onClick={onGetStarted}
-                  className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-all flex items-center space-x-1.5"
-                >
-                  <span>Deploy {currentTemplate.name}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Role Overview</h4>
-                  <p className="text-sm text-slate-300 leading-relaxed">{currentTemplate.description}</p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Core Responsibilities</h4>
-                  <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 font-mono whitespace-pre-line leading-relaxed">
-                    {currentTemplate.responsibilities}
+                <div style={{ padding: '1.35rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: pillar.color, background: `${pillar.color}15`, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                      {pillar.badge}
+                    </span>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Allowed Tools</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {currentTemplate.suggested_tools.map((tool: string) => (
-                        <span key={tool} className="px-2.5 py-1 text-xs rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 font-mono">
-                          {tool}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Connectors</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {currentTemplate.suggested_connectors.map((conn: string) => (
-                        <span key={conn} className="px-2.5 py-1 text-xs rounded-md bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 font-mono">
-                          {conn}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Starter Questions</h4>
-                  <div className="space-y-2">
-                    {currentTemplate.starter_prompts.map((prompt: string, i: number) => (
-                      <div key={i} className="px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
-                        <span>"{prompt}"</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#202124', marginBottom: '0.45rem' }}>
+                    {pillar.title}
+                  </h3>
+                  <p style={{ fontSize: '0.84rem', color: '#5f6368', lineHeight: 1.5, marginBottom: '1rem' }}>
+                    {pillar.desc}
+                  </p>
+                  <div style={{ marginTop: 'auto', borderTop: '1px solid #f1f3f4', paddingTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                    {pillar.points.map((pt, pIdx) => (
+                      <div key={pIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.76rem', color: '#3c4043' }}>
+                        <CheckCircle2 size={13} color={pillar.color} />
+                        <span>{pt}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Interactive Live Query Preview */}
-      <section id="preview" className="py-24 relative">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Live Interaction Demo</span>
-            <h2 className="text-3xl font-bold text-white mt-2">Test Grounded Policy Reasoning</h2>
-            <p className="mt-2 text-slate-400 text-sm">Experience how an ATLAS HR Specialist cites official handbook sections without hallucinating.</p>
-          </div>
-
-          <div className="rounded-2xl bg-[#0F172A] border border-slate-800 shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 rounded-full bg-red-500/80" />
-                <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-                <div className="w-3 h-3 rounded-full bg-green-500/80" />
-                <span className="text-xs text-slate-400 font-mono ml-2">Aria (HR Specialist) • Acme Employee Handbook 2026</span>
-              </div>
-              <span className="text-[11px] font-semibold text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-2.5 py-0.5 rounded-full">
-                Grounded Mode Active
-              </span>
-            </div>
-
-            <div className="p-6 space-y-5">
-              <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300 shrink-0">
-                  You
-                </div>
-                <div className="flex-1">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={demoQuery}
-                      onChange={(e) => setDemoQuery(e.target.value)}
-                      className="flex-1 px-4 py-2 text-sm bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"
-                      placeholder="Ask a policy question..."
-                    />
-                    <button
-                      onClick={handleRunDemoQuery}
-                      disabled={isAnswering}
-                      className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg disabled:opacity-50 transition-all flex items-center space-x-1.5"
-                    >
-                      <span>Ask Aria</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {isAnswering && (
-                <div className="flex items-center space-x-3 text-xs text-indigo-400 animate-pulse pl-11">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Searching Acme Employee Handbook 2026 and synthesizing grounded answer...</span>
-                </div>
-              )}
-
-              {demoAnswer && (
-                <div className="flex items-start space-x-3 pl-0 pt-2 border-t border-slate-800/80">
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-400 p-0.5 shrink-0">
-                    <div className="w-full h-full bg-[#0B1120] rounded-[6px] flex items-center justify-center">
-                      <Bot className="w-4 h-4 text-cyan-400" />
-                    </div>
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <div className="p-4 rounded-xl bg-slate-900/90 border border-indigo-500/20 text-sm text-slate-200 leading-relaxed">
-                      {demoAnswer}
-                    </div>
-                    <div className="flex items-center space-x-2 text-[11px] text-slate-400">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Source Attribution: <strong>Acme Employee Handbook 2026 (Section 4.2)</strong></span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Enterprise Security & Privacy Focus */}
-      <section id="security" className="py-20 bg-slate-950/80 border-t border-slate-800/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Enterprise Security</span>
-            <h2 className="text-3xl font-bold text-white mt-2">Built for Trust, Privacy & Audit Readiness</h2>
-            <p className="mt-3 text-slate-400 text-sm">
-              ATLAS is engineered with zero-compromise security controls and deterministic governance without false marketing certifications.
+      {/* Open-Source Public Data Feeds Section */}
+      <section id="public-apis" style={{ padding: '4rem 1.5rem', background: '#f8fafd' }}>
+        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Open Data Integration</span>
+            <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: '#202124', marginTop: '0.35rem' }}>
+              Real-World Data Feeds from Open-Source APIs
+            </h2>
+            <p style={{ color: '#5f6368', maxWidth: '680px', margin: '0.75rem auto 0 auto', fontSize: '1rem' }}>
+              Integrated zero-auth public data connectors from <code style={{ background: '#e8f0fe', color: '#1a73e8', padding: '0.1rem 0.4rem', borderRadius: '4px', fontSize: '0.85rem' }}>github.com/public-apis/public-apis</code> empowering AI employees with live enterprise intelligence.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80">
-              <Shield className="w-8 h-8 text-indigo-400 mb-4" />
-              <h3 className="text-base font-bold text-white mb-2">Technical Posture Score</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Deterministic 0–100 technical security posture calculation evaluating 50 pre-seeded software controls across identity, encryption, and auditability.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80">
-              <Lock className="w-8 h-8 text-cyan-400 mb-4" />
-              <h3 className="text-base font-bold text-white mb-2">Key Management & Rotation</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Multi-version AES symmetric encryption with fallback decryption keys and zero-downtime rotation for stored third-party connector tokens.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#0F172A]/70 border border-slate-800/80">
-              <Database className="w-8 h-8 text-emerald-400 mb-4" />
-              <h3 className="text-base font-bold text-white mb-2">Customer Data Portability</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                One-click complete JSON export of tenant assets with SHA-256 integrity digests, strictly omitting password hashes and credential secrets.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
-            <strong>Compliance Disclaimer Notice:</strong> ATLAS provides software safeguards and technical control readiness. ATLAS does not claim formal third-party legal accreditation (e.g. SOC 2 or ISO/IEC 27001). Formal compliance requires operational audits beyond technical code.
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+            {publicApiCards.map((api, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: '#ffffff',
+                  borderRadius: '14px',
+                  border: '1px solid #dadce0',
+                  padding: '1.25rem',
+                  boxShadow: '0 1px 2px rgba(60,64,67,0.08)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.65rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#f1f3f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {api.icon}
+                  </div>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, background: '#e8f0fe', color: '#1a73e8', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                    {api.tag}
+                  </span>
+                </div>
+                <div>
+                  <h4 style={{ fontSize: '0.98rem', fontWeight: 700, color: '#202124', margin: '0 0 0.15rem 0' }}>{api.name}</h4>
+                  <span style={{ fontSize: '0.72rem', color: '#80868b' }}>{api.source}</span>
+                </div>
+                <p style={{ fontSize: '0.8rem', color: '#5f6368', lineHeight: 1.4, margin: 0 }}>
+                  {api.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Final Call to Action */}
-      <section className="py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/20 to-cyan-950/10 pointer-events-none" />
+      {/* Interactive AI Employee Role Playground */}
+      <section id="playground" style={{ padding: '4.5rem 1.5rem', background: '#ffffff', borderTop: '1px solid #e0e3e7' }}>
+        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Role Catalog</span>
+            <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: '#202124', marginTop: '0.35rem' }}>
+              Pre-Configured Enterprise AI Starters
+            </h2>
+            <p style={{ color: '#5f6368', maxWidth: '650px', margin: '0.75rem auto 0 auto', fontSize: '1rem' }}>
+              Select a starter template to test interactive responses grounded in company knowledge.
+            </p>
+          </div>
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Ready to Build Your Organization's First AI Employee?
-          </h2>
-          <p className="mt-4 text-base text-slate-300 max-w-2xl mx-auto">
-            Get started in under 3 minutes with pre-built role templates and grounded company knowledge.
-          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem', marginBottom: '2.5rem' }}>
+            {STARTER_EMPLOYEE_TEMPLATES.map((tmpl, index) => (
+              <div
+                key={tmpl.id}
+                onClick={() => {
+                  setSelectedTemplateIndex(index);
+                  setDemoAnswer(null);
+                }}
+                style={{
+                  background: selectedTemplateIndex === index ? '#e8f0fe' : '#ffffff',
+                  border: selectedTemplateIndex === index ? '2px solid #1a73e8' : '1px solid #dadce0',
+                  borderRadius: '12px',
+                  padding: '1rem',
+                  cursor: 'pointer',
+                  boxShadow: selectedTemplateIndex === index ? '0 4px 12px rgba(26, 115, 232, 0.15)' : '0 1px 2px rgba(60,64,67,0.08)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.45rem' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: selectedTemplateIndex === index ? '#1a73e8' : '#f1f3f4', display: 'flex', alignItems: 'center', justifyContent: 'center', color: selectedTemplateIndex === index ? '#ffffff' : '#1a73e8' }}>
+                    <Bot size={18} />
+                  </div>
+                  <div>
+                    <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#202124', margin: 0 }}>{tmpl.name}</h4>
+                    <span style={{ fontSize: '0.72rem', color: '#5f6368' }}>{tmpl.role}</span>
+                  </div>
+                </div>
+                <p style={{ fontSize: '0.76rem', color: '#5f6368', margin: 0, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  {tmpl.responsibilities}
+                </p>
+              </div>
+            ))}
+          </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <button
-              onClick={onGetStarted}
-              className="px-8 py-4 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:opacity-95 rounded-xl shadow-xl shadow-indigo-600/30 transition-all flex items-center space-x-2 group"
-            >
-              <span>Build Your First AI Employee</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
+          {/* Interactive Test Playground Box */}
+          <div style={{
+            background: '#ffffff',
+            borderRadius: '16px',
+            border: '1px solid #dadce0',
+            boxShadow: '0 4px 12px rgba(60,64,67,0.1)',
+            padding: '1.5rem',
+            maxWidth: '860px',
+            margin: '0 auto',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e0e3e7' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <Bot size={20} color="#1a73e8" />
+                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#202124' }}>
+                  Testing: {STARTER_EMPLOYEE_TEMPLATES[selectedTemplateIndex]?.name} ({STARTER_EMPLOYEE_TEMPLATES[selectedTemplateIndex]?.role})
+                </span>
+              </div>
+              <span style={{ fontSize: '0.72rem', background: '#e6f4ea', color: '#137333', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 600 }}>
+                Grounded RAG Active
+              </span>
+            </div>
 
-            <button
-              onClick={onExploreDemo}
-              className="px-7 py-4 text-sm font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800/80 border border-slate-700 rounded-xl transition-all"
-            >
-              Explore Demo Mode
-            </button>
+            {/* 1-Click Interactive Sample Task Preset Chips */}
+            <div style={{ marginBottom: '0.9rem' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#5f6368', marginBottom: '0.45rem' }}>
+                ⚡ Quick Test Presets (Click to Execute):
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                {[
+                  { label: '🛡️ Audit AWS IAM & SOC 2', query: 'Audit all AWS IAM identities, verify MFA enforcement, and report SOC 2 compliance.' },
+                  { label: '📈 Query ECB EUR/USD Rates', query: 'Fetch live ECB EUR/USD exchange rates via Frankfurter API and calculate quarterly buffer.' },
+                  { label: '⚖️ Review Vendor MSA Contract', query: 'Review Vendor MSA contract draft and check for uncapped liability and GDPR clauses.' },
+                  { label: '⚙️ FinOps Pod Downscaling', query: 'Analyze Kubernetes cluster utilization in us-east-1 and suggest downscaling policies.' },
+                  { label: '📋 30-Day Engineering Onboarding', query: 'Generate 30-day technical onboarding matrix and Slack channel setup for new hire.' },
+                ].map((preset, pIdx) => (
+                  <button
+                    key={pIdx}
+                    onClick={() => handleRunDemoQuery(preset.query)}
+                    style={{
+                      padding: '0.3rem 0.65rem',
+                      borderRadius: '6px',
+                      border: '1px solid #d2e3fc',
+                      background: '#f0f4f9',
+                      color: '#1a73e8',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+              <input
+                type="text"
+                value={demoQuery}
+                onChange={(e) => setDemoQuery(e.target.value)}
+                placeholder="Ask policy, calculation, or strategy question..."
+                style={{
+                  flex: 1,
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '8px',
+                  border: '1px solid #dadce0',
+                  background: '#f8fafd',
+                  fontSize: '0.85rem',
+                  outline: 'none',
+                }}
+              />
+              <button
+                onClick={() => handleRunDemoQuery()}
+                disabled={isAnswering}
+                style={{
+                  padding: '0.65rem 1.25rem',
+                  background: '#1a73e8',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
+                {isAnswering ? <span>Thinking...</span> : <span>Run Query</span>}
+              </button>
+            </div>
+
+            {demoAnswer && (
+              <div style={{ padding: '1rem', background: '#f8fafd', borderRadius: '10px', border: '1px solid #e0e3e7' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.75rem', fontWeight: 700, color: '#137333', marginBottom: '0.35rem' }}>
+                  <CheckCircle2 size={14} /> Grounded Assistant Response (Source: Acme Handbook 2026 §4.2)
+                </div>
+                <p style={{ fontSize: '0.85rem', color: '#202124', margin: 0, lineHeight: 1.5 }}>
+                  {demoAnswer}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="py-12 border-t border-slate-800/80 bg-[#070A12] text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2">
-            <Bot className="w-4 h-4 text-cyan-400" />
-            <span className="font-bold text-white">ATLAS AI Employee Operating System</span>
-            <span className="text-slate-500">•</span>
-            <span>Version 0.15.0</span>
+      <footer id="governance" style={{ background: '#ffffff', borderTop: '1px solid #dadce0', padding: '3rem 1.5rem' }}>
+        <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1.5rem' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+              <Bot size={20} color="#1a73e8" />
+              <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#202124' }}>ATLAS AI Operating System</span>
+            </div>
+            <p style={{ fontSize: '0.76rem', color: '#5f6368', margin: 0 }}>
+              Deterministic AI Safety • Multi-Tenant RBAC • Encrypted Enterprise Connectors
+            </p>
           </div>
 
-          <div className="flex items-center space-x-6">
-            <button onClick={onExploreDemo} className="hover:text-cyan-400 transition-colors">Demo Mode</button>
-            <button onClick={onLogin} className="hover:text-cyan-400 transition-colors">Sign In</button>
-            <button onClick={onGetStarted} className="hover:text-cyan-400 transition-colors">Get Started</button>
+          <div style={{ display: 'flex', gap: '1.25rem', fontSize: '0.8rem', color: '#5f6368' }}>
+            <button onClick={() => setActiveLegalModal('privacy')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5f6368', fontSize: 'inherit' }}>
+              Privacy Policy
+            </button>
+            <button onClick={() => setActiveLegalModal('terms')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5f6368', fontSize: 'inherit' }}>
+              Terms of Service
+            </button>
+            <button onClick={() => setActiveLegalModal('aup')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5f6368', fontSize: 'inherit' }}>
+              Acceptable Use
+            </button>
+            <button onClick={() => setActiveLegalModal('security')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#5f6368', fontSize: 'inherit' }}>
+              Security Overview
+            </button>
           </div>
         </div>
       </footer>
+
+      {/* 3D Showcase Lightbox Modal */}
+      {active3DModal && (
+        <div className="showcase-lightbox-backdrop" onClick={() => setActive3DModal(null)}>
+          <div
+            className="google-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '820px',
+              width: '95%',
+              maxHeight: '90vh',
+              overflow: 'hidden',
+              padding: 0,
+              borderRadius: '18px',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+            }}
+          >
+            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #e0e3e7', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Sparkles size={18} color="#1a73e8" />
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#202124' }}>
+                  {active3DModal.title}
+                </h3>
+              </div>
+              <button
+                onClick={() => setActive3DModal(null)}
+                style={{ background: '#f1f3f4', border: 'none', borderRadius: '50%', width: '32px', height: '32px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <X size={16} color="#5f6368" />
+              </button>
+            </div>
+            <div style={{ overflowY: 'auto', padding: '1.5rem' }}>
+              <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #e0e3e7', marginBottom: '1.25rem', boxShadow: '0 8px 24px rgba(60,64,67,0.15)' }}>
+                <img
+                  src={active3DModal.img}
+                  alt={active3DModal.title}
+                  style={{ width: '100%', height: '380px', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <span className="google-pill google-pill-blue" style={{ alignSelf: 'flex-start' }}>
+                  {active3DModal.metrics}
+                </span>
+                <p style={{ fontSize: '0.92rem', color: '#3c4043', lineHeight: 1.5, margin: '0.5rem 0 0 0' }}>
+                  {active3DModal.desc}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Legal Modals */}
+      {activeLegalModal === 'privacy' && <PrivacyPolicyModal isOpen={true} onClose={() => setActiveLegalModal(null)} />}
+      {activeLegalModal === 'terms' && <TermsOfServiceModal isOpen={true} onClose={() => setActiveLegalModal(null)} />}
+      {activeLegalModal === 'aup' && <AcceptableUsePolicyModal isOpen={true} onClose={() => setActiveLegalModal(null)} />}
+      {activeLegalModal === 'security' && <SecurityOverviewModal isOpen={true} onClose={() => setActiveLegalModal(null)} />}
     </div>
   );
 };

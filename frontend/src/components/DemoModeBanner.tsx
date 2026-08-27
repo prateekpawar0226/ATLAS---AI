@@ -1,29 +1,90 @@
-import React from 'react';
-import { Play, LogOut } from 'lucide-react';
+import React, { useState } from 'react';
+import { Play, LogOut, Sparkles } from 'lucide-react';
+import { DemoFeatureOverviewModal } from './DemoFeatureOverviewModal';
 
 interface DemoModeBannerProps {
   onExitDemo: () => void;
 }
 
 export const DemoModeBanner: React.FC<DemoModeBannerProps> = ({ onExitDemo }) => {
+  const [showOverviewModal, setShowOverviewModal] = useState(false);
+
   return (
-    <div className="bg-gradient-to-r from-amber-950/80 via-indigo-950/80 to-cyan-950/80 border-b border-amber-500/30 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 z-40 backdrop-blur-md">
-      <div className="flex items-center space-x-2 text-amber-200">
-        <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 border border-amber-500/40 rounded-full text-amber-300 flex items-center space-x-1">
-          <Play className="w-2.5 h-2.5" />
-          <span>ISOLATED DEMO MODE</span>
-        </span>
-        <span className="font-semibold text-white">Acme Global Dynamics (Synthetic Workspace)</span>
-        <span className="text-slate-400 hidden sm:inline">• Exploring pre-seeded AI employees, sample tasks, and knowledge docs with zero production impact.</span>
+    <>
+      <div
+        style={{
+          background: 'linear-gradient(90deg, #fef7e0 0%, #e8f0fe 50%, #e6f4ea 100%)',
+          borderBottom: '1px solid #dadce0',
+          padding: '0.45rem 1.25rem',
+          fontSize: '0.78rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          zIndex: 40,
+          boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <span className="google-pill google-pill-yellow">
+            <Play size={10} fill="#b06000" />
+            <span>DEMO WORKSPACE</span>
+          </span>
+          <span style={{ fontWeight: 700, color: '#202124' }}>
+            Acme Global Dynamics (Synthetic Workspace)
+          </span>
+          <span style={{ color: '#5f6368' }}>
+            • Pre-seeded 8 AI employees, workflows, open public APIs, and knowledge base.
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <button
+            onClick={() => setShowOverviewModal(true)}
+            style={{
+              padding: '0.35rem 0.85rem',
+              background: '#ffffff',
+              border: '1px solid #1a73e8',
+              borderRadius: '8px',
+              color: '#1a73e8',
+              fontWeight: 700,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              boxShadow: '0 1px 2px rgba(26,115,232,0.15)',
+            }}
+          >
+            <Sparkles size={13} />
+            <span>Overview of Features</span>
+          </button>
+
+          <button
+            onClick={onExitDemo}
+            style={{
+              padding: '0.35rem 0.75rem',
+              background: '#ffffff',
+              border: '1px solid #dadce0',
+              borderRadius: '8px',
+              color: '#5f6368',
+              fontWeight: 600,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <span>Exit Demo</span>
+            <LogOut size={12} />
+          </button>
+        </div>
       </div>
 
-      <button
-        onClick={onExitDemo}
-        className="px-3 py-1 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-amber-200 font-bold text-xs flex items-center space-x-1.5 transition-all"
-      >
-        <span>Exit Demo Mode</span>
-        <LogOut className="w-3 h-3" />
-      </button>
-    </div>
+      <DemoFeatureOverviewModal
+        isOpen={showOverviewModal}
+        onClose={() => setShowOverviewModal(false)}
+      />
+    </>
   );
 };

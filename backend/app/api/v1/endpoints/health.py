@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app.core.config import settings
 from app.db.session import check_database_health
 from app.core.storage_health import get_storage_health
+from app.observability.health import SystemHealthInspector
 
 router = APIRouter()
 
@@ -39,7 +40,7 @@ class ReadinessResponse(BaseModel):
 class FullHealthResponse(BaseModel):
     status: str = Field(default="ok", description="High-level API status")
     service: str = Field(default="atlas-api", description="Service identifier")
-    version: str = Field(default="0.13.0", description="Application version")
+    version: str = Field(default="0.15.0", description="Application version")
     environment: str = Field(default="development", description="Current runtime environment")
     timestamp: datetime = Field(..., description="Server timestamp (UTC ISO8601)")
     database: DatabaseHealthResponse = Field(..., description="Database connectivity status")
@@ -54,13 +55,7 @@ class FullHealthResponse(BaseModel):
 )
 def get_liveness() -> Dict[str, Any]:
     """Kubernetes / Docker liveness probe: verifies process is alive."""
-    return {
-        "status": "alive",
-        "service": "atlas-api",
-        "version": settings.VERSION,
-        "environment": settings.ENVIRONMENT,
-        "timestamp": datetime.now(timezone.utc),
-    }
+    return SystemHealthInspector.inspect_liveness()
 
 
 @router.get(
@@ -72,20 +67,21 @@ def get_liveness() -> Dict[str, Any]:
 def get_readiness(response: Response) -> Dict[str, Any]:
     """Kubernetes / Docker readiness probe: verifies database connectivity and core readiness."""
     db_health = check_database_health()
-    storage = get_storage_health()
+    is_ready, readiness_data = SystemHealthInspector.inspect_readiness()
+    if db_health.get("status") != "connected":
+        is_ready = False
 
-    is_ready = db_health.get("status") == "connected"
     if not is_ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
     return {
         "status": "ready" if is_ready else "not_ready",
-        "service": "atlas-api",
+        "service": readiness_data.get("service", "atlas-api"),
         "version": settings.VERSION,
-        "environment": settings.ENVIRONMENT,
+        "environment": getattr(settings, "ENVIRONMENT", "development"),
         "timestamp": datetime.now(timezone.utc),
         "database": db_health,
-        "storage_status": storage.get("status", "unknown"),
+        "storage_status": readiness_data["components"]["storage"].get("status", "unknown"),
     }
 
 
@@ -98,12 +94,12 @@ def get_readiness(response: Response) -> Dict[str, Any]:
 )
 def get_health() -> Dict[str, Any]:
     """Full health endpoint for backward-compatibility and monitoring dashboards."""
-    db_health = check_database_health()
+    full_health = SystemHealthInspector.inspect_full_health()
     return {
-        "status": "ok",
-        "service": "atlas-api",
+        "status": full_health.get("status", "ok"),
+        "service": full_health.get("service", "atlas-api"),
         "version": settings.VERSION,
-        "environment": settings.ENVIRONMENT,
+        "environment": getattr(settings, "ENVIRONMENT", "development"),
         "timestamp": datetime.now(timezone.utc),
-        "database": db_health,
+        "database": full_health.get("database", check_database_health()),
     }

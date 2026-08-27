@@ -1,112 +1,82 @@
-version: '3.8'
-
-# ==============================================================================
-# ATLAS Production Compose Stack (Modular Monolith)
-# ==============================================================================
+version: "3.8"
 
 services:
-  reverse-proxy:
-    image: nginx:alpine
-    container_name: atlas_proxy_prod
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
+  postgres:
+    image: postgres:16-alpine
+    container_name: atlas_postgres_prod
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-atlas_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atlas_secure_password}
+      POSTGRES_DB: ${POSTGRES_DB:-atlas_production}
     volumes:
-      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - backend
-      - frontend
+      - atlas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-atlas_app} -d ${POSTGRES_DB:-atlas_production}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
-      - atlas-frontend-net
-      - atlas-backend-net
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: atlas_frontend_prod
-    restart: unless-stopped
-    expose:
-      - "80"
-    networks:
-      - atlas-frontend-net
+      - atlas_network
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: atlas_backend_prod
-    restart: unless-stopped
-    expose:
-      - "8000"
-    environment:
-      PROJECT_NAME: "ATLAS AI Employee OS"
-      VERSION: "0.13.0"
-      ENVIRONMENT: "production"
-      DEBUG: "false"
-      LOG_FORMAT: "json"
-      LOG_LEVEL: "INFO"
-      POSTGRES_SERVER: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-      CONNECTOR_ENCRYPTION_KEY: ${CONNECTOR_ENCRYPTION_KEY}
-      CORS_ORIGINS: ${CORS_ORIGINS}
-      DATABASE_POOL_SIZE: 15
-      DATABASE_MAX_OVERFLOW: 25
-    volumes:
-      - atlas_uploads:/app/data/uploads
-      - atlas_backups:/app/data/backups
+    restart: always
+    env_file:
+      - .env.production
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - atlas_storage:/app/data/storage
+      - atlas_backups:/app/data/backups
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
-      interval: 20s
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health/ready || exit 1"]
+      interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 10s
     networks:
-      - atlas-backend-net
-      - atlas-db-net
+      - atlas_network
 
-  postgres:
-    image: postgres:16-alpine
-    container_name: atlas_postgres_prod
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    volumes:
-      - atlas_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: atlas_frontend_prod
+    restart: always
+    depends_on:
+      - backend
     networks:
-      - atlas-db-net
+      - atlas_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: atlas_proxy_prod
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deployment/certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - atlas_network
 
 volumes:
-  atlas_postgres_data:
-    name: atlas_postgres_prod_data
-  atlas_uploads:
-    name: atlas_uploads_prod
+  atlas_pgdata:
+    name: atlas_pgdata
+  atlas_storage:
+    name: atlas_storage
   atlas_backups:
-    name: atlas_backups_prod
+    name: atlas_backups
 
 networks:
-  atlas-frontend-net:
-    name: atlas-frontend-net
-    driver: bridge
-  atlas-backend-net:
-    name: atlas-backend-net
-    driver: bridge
-  atlas-db-net:
-    name: atlas-db-net
+  atlas_network:
+    name: atlas_network
     driver: bridge

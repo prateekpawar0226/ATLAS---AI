@@ -1,3 +1,5 @@
+"""OpenAI-compatible LLM Provider Adapter with structured error mapping."""
+
 import json
 import uuid
 from typing import Any, Dict, List, Optional
@@ -9,6 +11,9 @@ from app.gateway.base import (
     AIGatewayError,
     AIProviderUnavailableError,
     AIProviderTimeoutError,
+    AIProviderRateLimitedError,
+    AIProviderAuthError,
+    AIProviderInvalidRequestError,
     AIProviderResponseError,
 )
 from app.core.logging import logger
@@ -39,7 +44,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
     ) -> AIResponse:
         """Sends the contextual prompt frame and tools to the model provider."""
         if not self.api_key:
-            raise AIProviderUnavailableError(
+            raise AIProviderAuthError(
                 "AI provider API key is not configured. Please set AI_API_KEY in your environment."
             )
 
@@ -76,9 +81,16 @@ class OpenAICompatibleProvider(BaseAIProvider):
                     response.status_code,
                     response.text[:200],
                 )
-                raise AIProviderUnavailableError(
-                    f"AI provider returned HTTP error {response.status_code}."
-                )
+                if response.status_code in (401, 403):
+                    raise AIProviderAuthError(f"AI provider authentication failed with HTTP {response.status_code}.")
+                elif response.status_code in (400, 422):
+                    raise AIProviderInvalidRequestError(f"AI provider rejected request with HTTP {response.status_code}.")
+                elif response.status_code == 429:
+                    raise AIProviderRateLimitedError("AI provider rate limit reached (HTTP 429).")
+                elif response.status_code == 504:
+                    raise AIProviderTimeoutError("AI provider gateway timed out (HTTP 504).")
+                else:
+                    raise AIProviderUnavailableError(f"AI provider returned HTTP error {response.status_code}.")
 
             data = response.json()
             choices = data.get("choices")

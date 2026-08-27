@@ -52,6 +52,12 @@ from app.models.feedback import (
 from app.models.feature_flag import FeatureFlag
 from app.models.notification import UserNotification
 from app.models.user_preference import UserPreference
+from app.models.billing import (
+    CustomerBillingProfile,
+    Subscription,
+    SubscriptionEvent,
+    InvoiceReference,
+)
 
 __all__ = [
     "User",
@@ -102,4 +108,8 @@ __all__ = [
     "FeatureFlag",
     "UserNotification",
     "UserPreference",
+    "CustomerBillingProfile",
+    "Subscription",
+    "SubscriptionEvent",
+    "InvoiceReference",
 ]

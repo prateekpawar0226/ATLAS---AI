@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { Shield, Key, Mail, User, Building, ArrowRight, Sparkles } from 'lucide-react';
+import { Shield, Key, Mail, User, Building, ArrowRight, Zap, Eye, EyeOff } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -15,6 +15,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [orgName, setOrgName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -35,15 +36,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       }
       if (onClose) onClose();
     } catch (err: any) {
-      setError(err.message || 'Authentication failed');
+      setError(err.message || 'Authentication failed. Please check your credentials.');
     }
   };
 
-  const handleDemoFill = () => {
-    setEmail('admin@atlas.enterprise');
-    setPassword('AtlasSecure2026!');
-    setDisplayName('Executive Admin');
-    setOrgName('ATLAS Global Corp');
+  const handleQuickOwnerLogin = async () => {
+    setError(null);
+    try {
+      await login('admin@atlas.local', 'AtlasDev123!');
+      if (onClose) onClose();
+    } catch (err: any) {
+      setError(err.message || 'Owner authentication failed');
+    }
   };
 
   return (
@@ -54,12 +58,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           <div className="auth-logo-badge">
             <Shield size={28} className="auth-shield-icon" />
           </div>
-          <h2>ATLAS Multi-Tenant OS</h2>
+          <h2>ATLAS Enterprise OS</h2>
           <p className="auth-subtitle">
             {mode === 'login'
-              ? 'Enter your credentials to access your organization workspace'
-              : 'Provision a new tenant organization with enterprise security'}
+              ? 'Sign in with your enterprise credentials'
+              : 'Provision a new multi-tenant organization with enterprise guardrails'}
           </p>
+        </div>
+
+        {/* 1-Click Fast Track Owner Login Button */}
+        <div style={{ marginBottom: '1.25rem' }}>
+          <button
+            type="button"
+            onClick={handleQuickOwnerLogin}
+            disabled={isLoading}
+            style={{
+              width: '100%',
+              padding: '0.85rem 1rem',
+              borderRadius: '12px',
+              border: '2px solid #1a73e8',
+              background: 'linear-gradient(135deg, #1a73e8 0%, #1557b0 100%)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.6rem',
+              fontSize: '0.92rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(26, 115, 232, 0.35)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <Zap size={18} fill="#ffffff" />
+            <span>⚡ 1-Click Login as Workspace Owner</span>
+          </button>
         </div>
 
         {/* Mode Switcher Tabs */}
@@ -133,11 +166,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           </div>
 
           <div className="auth-field">
-            <label>Password</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label>Password</label>
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#1a73e8',
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.2rem',
+                  padding: 0,
+                  marginBottom: '0.25rem',
+                }}
+              >
+                {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                <span>{showPassword ? 'Hide' : 'Show'}</span>
+              </button>
+            </div>
             <div className="auth-input-wrapper">
               <Key size={16} className="auth-field-icon" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="••••••••••••"
                 value={password}
@@ -145,7 +199,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               />
             </div>
             {mode === 'register' && (
-              <span className="auth-field-hint">Minimum 8 characters with PBKDF2-SHA256 cryptographic protection</span>
+              <span className="auth-field-hint">Encrypted with PBKDF2-SHA256 zero-knowledge hashing</span>
             )}
           </div>
 
@@ -166,17 +220,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             </button>
           </div>
         </form>
-
-        <div className="auth-demo-shortcut">
-          <button
-            type="button"
-            className="auth-demo-btn"
-            onClick={handleDemoFill}
-          >
-            <Sparkles size={14} />
-            <span>Fill Demo Credentials</span>
-          </button>
-        </div>
       </div>
     </div>
   );

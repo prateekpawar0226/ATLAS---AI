@@ -16,8 +16,12 @@ import { PrivacyCenter } from './components/PrivacyCenter';
 import { OrganizationSettings } from './components/OrganizationSettings';
 import { KnowledgeManager } from './components/KnowledgeManager';
 import { SystemStatus } from './components/SystemStatus';
+import { BetaReadinessCenter } from './components/BetaReadinessCenter';
 import { EmployeeConnectorModal } from './components/EmployeeConnectorModal';
 import { CreateEmployeeModal } from './components/CreateEmployeeModal';
+import { VisualWorkflowBuilder } from './components/VisualWorkflowBuilder';
+import { ScheduledCronCenter } from './components/ScheduledCronCenter';
+import { AdminTestStudio } from './components/AdminTestStudio';
 import {
   getHealth,
   listEmployees,
@@ -227,12 +231,31 @@ const MainAppContent: React.FC = () => {
           />
         )}
 
-        {activeTab === 'knowledge' && selectedEmployee && (
+        {activeTab === 'workflows' && (
+          <VisualWorkflowBuilder />
+        )}
+
+        {activeTab === 'schedules' && (
+          <ScheduledCronCenter />
+        )}
+
+        {activeTab === 'knowledge' && (
           <div className="content-container">
             <KnowledgeManager
-              employee={selectedEmployee}
+              employee={
+                selectedEmployee ||
+                (employees.length > 0
+                  ? employees[0]
+                  : ({
+                      id: 'demo-emp-sophia-001',
+                      name: 'Sophia Vance',
+                      role: 'Principal Research & Strategy Analyst',
+                    } as any))
+              }
               isOpen={true}
-              onClose={() => setActiveTab('employees')}
+              onClose={() => {
+                // Stay on knowledge page when close/cancel is clicked in standalone tab mode
+              }}
             />
           </div>
         )}
@@ -281,6 +304,18 @@ const MainAppContent: React.FC = () => {
         {activeTab === 'privacy' && (
           <div className="content-container">
             <PrivacyCenter />
+          </div>
+        )}
+
+        {activeTab === 'admin_test' && (
+          <div className="content-container">
+            <AdminTestStudio />
+          </div>
+        )}
+
+        {activeTab === 'readiness' && (
+          <div className="content-container">
+            <BetaReadinessCenter />
           </div>
         )}
 

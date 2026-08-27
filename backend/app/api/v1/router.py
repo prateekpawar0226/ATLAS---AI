@@ -27,6 +27,12 @@ from app.api.v1.endpoints import (
     feature_flags,
     demo,
     product_analytics,
+    release,
+    billing,
+    gateway_keys,
+    swarm,
+    schedules,
+    admin_testing,
 )
 
 api_router = APIRouter()
@@ -57,3 +63,9 @@ api_router.include_router(support.router, prefix="/support", tags=["Support & Fe
 api_router.include_router(feature_flags.router, prefix="/feature-flags", tags=["Feature Flags"])
 api_router.include_router(demo.router, prefix="/demo", tags=["Demo Mode"])
 api_router.include_router(product_analytics.router, prefix="/product-analytics", tags=["Product Analytics"])
+api_router.include_router(release.router, tags=["Release & Readiness"])
+api_router.include_router(billing.router, tags=["Billing & Subscriptions"])
+api_router.include_router(gateway_keys.router, prefix="/gateway/keys", tags=["AI Gateway & Key Pool"])
+api_router.include_router(swarm.router, prefix="/swarm", tags=["Multi-Agent Swarm Collaboration"])
+api_router.include_router(schedules.router, prefix="/schedules", tags=["Autonomous Task Schedules"])
+api_router.include_router(admin_testing.router, tags=["Admin & Test Studio"])

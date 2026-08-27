@@ -1,0 +1,82 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: atlas_postgres_prod
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-atlas_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atlas_secure_password}
+      POSTGRES_DB: ${POSTGRES_DB:-atlas_production}
+    volumes:
+      - atlas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-atlas_app} -d ${POSTGRES_DB:-atlas_production}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - atlas_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: atlas_backend_prod
+    restart: always
+    env_file:
+      - .env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - atlas_storage:/app/data/storage
+      - atlas_backups:/app/data/backups
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - atlas_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: atlas_frontend_prod
+    restart: always
+    depends_on:
+      - backend
+    networks:
+      - atlas_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: atlas_proxy_prod
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deployment/certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - atlas_network
+
+volumes:
+  atlas_pgdata:
+    name: atlas_pgdata
+  atlas_storage:
+    name: atlas_storage
+  atlas_backups:
+    name: atlas_backups
+
+networks:
+  atlas_network:
+    name: atlas_network
+    driver: bridge
