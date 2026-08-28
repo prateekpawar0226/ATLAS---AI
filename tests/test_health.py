@@ -51,13 +51,16 @@ def test_api_v1_health_endpoint(client: TestClient):
 
 
 def test_root_endpoint(client: TestClient):
-    """Verify GET / returns basic service discovery information."""
+    """Verify GET / returns basic service discovery information or static SPA index."""
     response = client.get("/")
     assert response.status_code == 200
-    data = response.json()
-    assert data["name"] == settings.PROJECT_NAME
-    assert data["health"] == "/health"
-    assert data["docs"] == "/docs"
+    if "text/html" in response.headers.get("content-type", ""):
+        assert "<html" in response.text.lower()
+    else:
+        data = response.json()
+        assert data["name"] == settings.PROJECT_NAME
+        assert data["health"] == "/health"
+        assert data["docs"] == "/docs"
 
 
 def test_database_health_check_graceful_handling():

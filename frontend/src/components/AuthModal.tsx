@@ -131,7 +131,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               >
                 <Key size={20} color="#1a73e8" />
                 <div style={{ fontSize: '0.82rem', color: '#1f1f1f' }}>
-                  <strong>Owner Security Protection:</strong> Enter your 6-digit PIN to unlock full administrative access.
+                  <strong>Security Verification:</strong> Enter the 6-digit verification code to complete sign-in.
                 </div>
               </div>
 
@@ -146,7 +146,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     required
                     maxLength={10}
                     autoFocus
-                    placeholder="022626"
+                    placeholder="000000"
                     value={twoFactorCode}
                     onChange={(e) => setTwoFactorCode(e.target.value.replace(/\s+/g, ''))}
                     style={{
@@ -159,7 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <span className="auth-field-hint" style={{ fontSize: '0.76rem', color: '#5f6368', marginTop: '0.25rem' }}>
-                  🔑 Master Owner PIN: <strong>022626</strong>
+                  Enter your 6-digit authenticator or security PIN
                 </span>
               </div>
 
@@ -237,9 +237,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                 <div className="auth-input-wrapper">
                   <Mail size={16} className="auth-field-icon" />
                   <input
-                    type="text"
+                    type="email"
                     required
-                    placeholder="Prateek@atlas(owner).com"
+                    placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -274,7 +274,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="••••••••••••"
+                    placeholder="Enter password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
