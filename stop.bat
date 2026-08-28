@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 REM ==============================================================================
-REM ATLAS AI Employee Operating System — Graceful Service Shutdown Script
+REM ATLAS AI Employee Operating System - Graceful Service Shutdown Script
 REM Version 1.0.0
 REM ==============================================================================
 
@@ -14,32 +14,31 @@ echo  Stopping ATLAS AI Employee OS Services
 echo ========================================
 echo.
 
-REM Stop Docker compose if active
-docker --version >nul 2>&1
-if %ERRORLEVEL% EQU 0 (
-    if exist "docker-compose.prod.yml" (
-        echo Stopping Docker containers...
-        docker compose -f docker-compose.prod.yml down >nul 2>&1
-    )
+REM 1. Terminate backend listening on port 8000 (with child process tree)
+echo [1/3] Terminating backend processes on port 8000...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8000 ^| findstr LISTENING') do (
+    echo   - Stopping Backend PID %%a...
+    taskkill /F /T /PID %%a >nul 2>&1
 )
 
-REM Terminate backend process listening on port 8000
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000" ^| findstr "LISTENING"') do (
-    echo Stopping backend process (PID %%a)...
-    taskkill /f /pid %%a >nul 2>&1
+REM 2. Terminate frontend listening on port 5173 (Vite dev server)
+echo [2/3] Terminating frontend processes on port 5173...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :5173 ^| findstr LISTENING') do (
+    echo   - Stopping Frontend PID %%a...
+    taskkill /F /T /PID %%a >nul 2>&1
 )
 
-REM Terminate frontend process listening on port 5173
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":5173" ^| findstr "LISTENING"') do (
-    echo Stopping frontend process (PID %%a)...
-    taskkill /f /pid %%a >nul 2>&1
-)
+REM 3. Fallback PowerShell process termination for clean port and tree release
+echo [3/3] Ensuring clean socket and worker cleanup...
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8000,5173,5174,3000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
-REM Also close any titled cmd windows if open
-taskkill /fi "WINDOWTITLE eq ATLAS Backend (Port 8000)*" /f >nul 2>&1
-taskkill /fi "WINDOWTITLE eq ATLAS Frontend (Port 5173)*" /f >nul 2>&1
+REM Close any lingering ATLAS terminal windows
+taskkill /fi "WINDOWTITLE eq ATLAS Backend*" /f /t >nul 2>&1
+taskkill /fi "WINDOWTITLE eq ATLAS Frontend*" /f /t >nul 2>&1
 
 echo.
-echo [OK] All ATLAS services stopped successfully.
+echo ==============================================================================
+echo  [OK] All ATLAS services stopped successfully!
+echo ==============================================================================
 echo.
 timeout /t 2 >nul
