@@ -79,79 +79,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, password: string, twoFactorCode?: string, twoFactorToken?: string): Promise<AuthTokens> => {
-    setIsLoading(true);
-    try {
-      const tokens = await apiService.login({
-        email,
-        password,
-        two_factor_code: twoFactorCode,
-        two_factor_token: twoFactorToken,
-      });
+    const tokens = await apiService.login({
+      email,
+      password,
+      two_factor_code: twoFactorCode,
+      two_factor_token: twoFactorToken,
+    });
 
-      // If 2FA challenge is requested, return without setting active session
-      if (tokens.requires_2fa) {
-        return tokens;
-      }
-
-      localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
-      setAuthSession(tokens.access_token, tokens.organization_id);
-
-      const profile = await apiService.getCurrentUser();
-      setUser(profile);
-
-      const active = profile.organizations.find((o) => o.organization_id === tokens.organization_id) || profile.organizations[0] || null;
-      setCurrentOrg(active);
-      if (active) {
-        setAuthSession(tokens.access_token, active.organization_id);
-      }
+    // If 2FA challenge is requested, return without setting active session
+    if (tokens.requires_2fa) {
       return tokens;
-    } finally {
-      setIsLoading(false);
     }
+
+    localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
+    setAuthSession(tokens.access_token, tokens.organization_id);
+
+    const profile = await apiService.getCurrentUser();
+    setUser(profile);
+
+    const active = profile.organizations.find((o) => o.organization_id === tokens.organization_id) || profile.organizations[0] || null;
+    setCurrentOrg(active);
+    if (active) {
+      setAuthSession(tokens.access_token, active.organization_id);
+    }
+    return tokens;
   };
 
   const loginAsGuest = async () => {
-    setIsLoading(true);
-    try {
-      const tokens = await apiService.guestLogin();
-      localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
-      setAuthSession(tokens.access_token, tokens.organization_id);
+    const tokens = await apiService.guestLogin();
+    localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
+    setAuthSession(tokens.access_token, tokens.organization_id);
 
-      const profile = await apiService.getCurrentUser();
-      setUser(profile);
+    const profile = await apiService.getCurrentUser();
+    setUser(profile);
 
-      const active = profile.organizations.find((o) => o.organization_id === tokens.organization_id) || profile.organizations[0] || null;
-      setCurrentOrg(active);
-      if (active) {
-        setAuthSession(tokens.access_token, active.organization_id);
-      }
-    } finally {
-      setIsLoading(false);
+    const active = profile.organizations.find((o) => o.organization_id === tokens.organization_id) || profile.organizations[0] || null;
+    setCurrentOrg(active);
+    if (active) {
+      setAuthSession(tokens.access_token, active.organization_id);
     }
   };
 
   const register = async (email: string, password: string, displayName: string, orgName?: string) => {
-    setIsLoading(true);
-    try {
-      const tokens = await apiService.register({
-        email,
-        password,
-        display_name: displayName,
-        organization_name: orgName,
-      });
-      localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
-      setAuthSession(tokens.access_token, tokens.organization_id);
+    const tokens = await apiService.register({
+      email,
+      password,
+      display_name: displayName,
+      organization_name: orgName,
+    });
+    localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
+    setAuthSession(tokens.access_token, tokens.organization_id);
 
-      const profile = await apiService.getCurrentUser();
-      setUser(profile);
+    const profile = await apiService.getCurrentUser();
+    setUser(profile);
 
-      const active = profile.organizations.find((o) => o.organization_id === tokens.organization_id) || profile.organizations[0] || null;
-      setCurrentOrg(active);
-      if (active) {
-        setAuthSession(tokens.access_token, active.organization_id);
-      }
-    } finally {
-      setIsLoading(false);
+    const active = profile.organizations.find((o) => o.organization_id === tokens.organization_id) || profile.organizations[0] || null;
+    setCurrentOrg(active);
+    if (active) {
+      setAuthSession(tokens.access_token, active.organization_id);
     }
   };
 

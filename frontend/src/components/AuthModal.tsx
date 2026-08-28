@@ -8,7 +8,7 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-  const { login, loginAsGuest, register, isLoading } = useAuth();
+  const { login, loginAsGuest, register } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [step, setStep] = useState<'credentials' | '2fa'>('credentials');
 
@@ -20,6 +20,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const [orgName, setOrgName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGuestLoading, setIsGuestLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -40,6 +41,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setIsSubmitting(true);
 
     try {
       if (mode === 'login') {
@@ -48,6 +50,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           const cleanCode = twoFactorCode.trim();
           if (!cleanCode) {
             setError('Please enter your 6-digit verification PIN.');
+            setIsSubmitting(false);
             return;
           }
           const tokens = await login(email, password, cleanCode, twoFactorToken || undefined);
@@ -60,7 +63,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           if (tokens.requires_2fa) {
             setStep('2fa');
             setTwoFactorToken(tokens.two_factor_token || null);
-            setTwoFactorCode(''); // Always empty - user types PIN
+            setTwoFactorCode(''); // Clean PIN input ready for owner
+            setIsSubmitting(false);
             return;
           }
           if (onClose) onClose();
@@ -68,14 +72,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       } else {
         if (!displayName.trim()) {
           setError('Display name is required');
+          setIsSubmitting(false);
           return;
         }
         if (!email.trim()) {
           setError('Work email is required');
+          setIsSubmitting(false);
           return;
         }
         if (!password) {
           setError('Password is required');
+          setIsSubmitting(false);
           return;
         }
         await register(email, password, displayName, orgName || `${displayName.trim()}'s Workspace`);
@@ -83,6 +90,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please check your credentials.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -163,7 +172,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             <button
               type="button"
               onClick={handleGuestLogin}
-              disabled={isLoading || isGuestLoading}
+              disabled={isSubmitting || isGuestLoading}
               style={{
                 width: '100%',
                 padding: '0.75rem 1rem',
@@ -248,12 +257,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               <div className="auth-actions" style={{ marginTop: '0.75rem' }}>
                 <button
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isSubmitting}
                   className="auth-submit-btn"
                   style={{ width: '100%', padding: '0.85rem' }}
                 >
-                  {isLoading ? (
-                    <span>Verifying Code...</span>
+                  {isSubmitting ? (
+                    <span>Verifying PIN...</span>
                   ) : (
                     <>
                       <span>Verify & Unlock Workspace</span>
@@ -375,11 +384,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               <div className="auth-actions" style={{ marginTop: '1rem' }}>
                 <button
                   type="submit"
-                  disabled={isLoading || isGuestLoading}
+                  disabled={isSubmitting || isGuestLoading}
                   className="auth-submit-btn"
                   style={{ width: '100%', padding: '0.85rem' }}
                 >
-                  {isLoading ? (
+                  {isSubmitting ? (
                     <span>{mode === 'login' ? 'Authenticating...' : 'Creating Workspace...'}</span>
                   ) : (
                     <>

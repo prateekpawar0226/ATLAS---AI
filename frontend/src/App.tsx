@@ -162,8 +162,20 @@ const MainAppContent: React.FC = () => {
     }
   };
 
+  // Initial session restoration loading state
+  if (isAuthLoading) {
+    return (
+      <div style={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center', background: '#f8f9fa' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ width: '36px', height: '36px', border: '3px solid #e8f0fe', borderTopColor: '#1a73e8', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+          <span style={{ fontSize: '0.9rem', color: '#5f6368', fontWeight: 500 }}>Initializing ATLAS OS...</span>
+        </div>
+      </div>
+    );
+  }
+
   // If visitor is not authenticated and not in Demo Mode, render Landing Page
-  if (!isAuthenticated && !isDemoMode && !isAuthLoading) {
+  if (!isAuthenticated && !isDemoMode) {
     return (
       <>
         <LandingPage
