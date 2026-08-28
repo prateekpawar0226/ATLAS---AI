@@ -71,9 +71,16 @@ class Settings(BaseSettings):
                 return self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
             if self.DATABASE_URL.startswith("sqlite:///./"):
                 # Normalize relative SQLite paths to the repository root directory
-                root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+                root_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
                 db_filename = self.DATABASE_URL[len("sqlite:///./"):]
-                abs_db_path = os.path.join(root_dir, db_filename).replace("\\", "/")
+                abs_db_path = os.path.join(root_dir, db_filename)
+                
+                # Format for SQLAlchemy (needs 3 slashes on Windows, 4 on Unix)
+                # But typically 3 slashes with absolute path works everywhere if we convert to forward slashes
+                abs_db_path = abs_db_path.replace("\\", "/")
+                # Ensure it starts with a slash if not on Windows (no drive letter)
+                if not abs_db_path.startswith("/") and ":" not in abs_db_path:
+                    abs_db_path = "/" + abs_db_path
                 return f"sqlite:///{abs_db_path}"
             return self.DATABASE_URL
         return (
