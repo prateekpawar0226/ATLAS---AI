@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 from app.auth.password import PasswordHasher, PasswordPolicyError, password_hasher
@@ -205,43 +205,6 @@ class AuthService:
             db.commit()
             logger.info("Auto-provisioned owner account: %s", norm_email)
 
-        now_utc = datetime.now(timezone.utc)
-
-        # ──────────────────────────────────────────────────────────
-        # Check Account Lockout (3 failed PIN attempts = 30 min lock)
-        # ──────────────────────────────────────────────────────────
-        locked_val = getattr(user, "locked_until", None) if user else None
-        if locked_val:
-            lock_time = None
-            if isinstance(locked_val, datetime):
-                lock_time = locked_val
-            elif isinstance(locked_val, str):
-                try:
-                    lock_time = datetime.fromisoformat(locked_val.replace("Z", "+00:00"))
-                except Exception:
-                    lock_time = None
-
-            if lock_time:
-                if lock_time.tzinfo is None:
-                    lock_time = lock_time.replace(tzinfo=timezone.utc)
-
-                if now_utc < lock_time:
-                    remaining_seconds = int((lock_time - now_utc).total_seconds())
-                    remaining_mins = max(1, (remaining_seconds + 59) // 60)
-                    raise ValueError(
-                        f"Account is temporarily locked due to 3 failed PIN attempts. Please try again in {remaining_mins} minute{'s' if remaining_mins > 1 else ''}."
-                    )
-                else:
-                    # Lockout duration has expired -> auto-unlock account
-                    user.locked_until = None
-                    user.failed_pin_attempts = 0
-                    db.commit()
-                    logger.info("Lockout expired and reset for user: %s", user.email)
-            else:
-                user.locked_until = None
-                user.failed_pin_attempts = 0
-                db.commit()
-
         if not user or not password_hasher.verify_password(password, user.password_hash):
             cls.log_auth_event(
                 db=db,
@@ -278,7 +241,6 @@ class AuthService:
 
         # ──────────────────────────────────────────────────────────
         # 2-Step Verification for Owner Account ONLY (PIN: 022626)
-        # 3 Failed Attempts -> 30-Minute Lockout
         # ──────────────────────────────────────────────────────────
         is_owner_account = (norm_email in owner_emails)
         if is_owner_account:
@@ -302,42 +264,18 @@ class AuthService:
 
             # Verify 2FA security code - only 022626 accepted
             code_input = str(two_factor_code).strip()
-            valid_2fa_codes = {"022626"}
-            if code_input not in valid_2fa_codes:
-                user.failed_pin_attempts = (getattr(user, "failed_pin_attempts", 0) or 0) + 1
-                attempts_left = 3 - user.failed_pin_attempts
+            if code_input != "022626":
+                cls.log_auth_event(
+                    db=db,
+                    event_type="LOGIN_2FA_FAILURE",
+                    user_id=user.id,
+                    organization_id=org_id,
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                    details={"email": norm_email},
+                )
+                raise ValueError("Invalid verification PIN. Please try again.")
 
-                if user.failed_pin_attempts >= 3:
-                    user.locked_until = now_utc + timedelta(minutes=30)
-                    db.commit()
-                    cls.log_auth_event(
-                        db=db,
-                        event_type="ACCOUNT_LOCKED_PIN_ATTEMPTS",
-                        user_id=user.id,
-                        organization_id=org_id,
-                        ip_address=ip_address,
-                        user_agent=user_agent,
-                        details={"email": norm_email, "failed_attempts": user.failed_pin_attempts, "locked_for_minutes": 30},
-                    )
-                    raise ValueError("Account locked for 30 minutes due to 3 consecutive failed PIN attempts.")
-                else:
-                    db.commit()
-                    cls.log_auth_event(
-                        db=db,
-                        event_type="LOGIN_2FA_FAILURE",
-                        user_id=user.id,
-                        organization_id=org_id,
-                        ip_address=ip_address,
-                        user_agent=user_agent,
-                        details={"email": norm_email, "failed_attempts": user.failed_pin_attempts, "attempts_left": attempts_left},
-                    )
-                    raise ValueError(
-                        f"Invalid verification PIN. {attempts_left} attempt{'s' if attempts_left > 1 else ''} remaining before account is locked for 30 minutes."
-                    )
-
-            # Success! Reset failed attempts and clear lockout
-            user.failed_pin_attempts = 0
-            user.locked_until = None
             cls.log_auth_event(
                 db=db,
                 event_type="LOGIN_2FA_SUCCESS",
@@ -348,7 +286,7 @@ class AuthService:
                 details={"email": norm_email},
             )
 
-        user.last_login_at = now_utc
+        user.last_login_at = datetime.now(timezone.utc)
         db.commit()
 
         # Issue tokens
