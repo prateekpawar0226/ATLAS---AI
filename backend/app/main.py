@@ -41,6 +41,20 @@ async def lifespan(app: FastAPI):
         try:
             import app.models  # noqa: F401
             Base.metadata.create_all(bind=engine)
+            
+            # Safe column migration for SQLite if columns don't exist yet
+            from sqlalchemy import text
+            with engine.connect() as conn:
+                for col_sql in [
+                    "ALTER TABLE users ADD COLUMN failed_pin_attempts INTEGER DEFAULT 0",
+                    "ALTER TABLE users ADD COLUMN locked_until DATETIME",
+                ]:
+                    try:
+                        conn.execute(text(col_sql))
+                        conn.commit()
+                    except Exception:
+                        pass
+            
             logger.info("Database schema initialized / verified.")
 
             # Ensure default owner user exists on fresh database instances
