@@ -239,52 +239,7 @@ class AuthService:
         org_id = primary_org.id if primary_org else None
         role = membership_record[0].role if membership_record else "MEMBER"
 
-        # ──────────────────────────────────────────────────────────
-        # 2-Step Verification for Owner Account ONLY (PIN: 022626)
-        # ──────────────────────────────────────────────────────────
-        is_owner_account = (norm_email in owner_emails)
-        if is_owner_account:
-            # If no 2FA code is provided, issue 2FA security challenge
-            if not two_factor_code:
-                temp_2fa_token = token_service.create_access_token(
-                    user_id=user.id,
-                    expires_delta=300,
-                    extra_claims={"type": "2fa_challenge", "email": norm_email},
-                )
-                cls.log_auth_event(
-                    db=db,
-                    event_type="LOGIN_2FA_CHALLENGE_ISSUED",
-                    user_id=user.id,
-                    organization_id=org_id,
-                    ip_address=ip_address,
-                    user_agent=user_agent,
-                    details={"email": norm_email},
-                )
-                return user, primary_org, "", "", True, temp_2fa_token, "2-Step verification required. Enter your 6-digit security PIN."
-
-            # Verify 2FA security code - only 022626 accepted
-            code_input = str(two_factor_code).strip()
-            if code_input != "022626":
-                cls.log_auth_event(
-                    db=db,
-                    event_type="LOGIN_2FA_FAILURE",
-                    user_id=user.id,
-                    organization_id=org_id,
-                    ip_address=ip_address,
-                    user_agent=user_agent,
-                    details={"email": norm_email},
-                )
-                raise ValueError("Invalid verification PIN. Please try again.")
-
-            cls.log_auth_event(
-                db=db,
-                event_type="LOGIN_2FA_SUCCESS",
-                user_id=user.id,
-                organization_id=org_id,
-                ip_address=ip_address,
-                user_agent=user_agent,
-                details={"email": norm_email},
-            )
+        # Removed 2FA for owner account as requested
 
         user.last_login_at = datetime.now(timezone.utc)
         db.commit()
