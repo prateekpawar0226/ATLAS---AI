@@ -1038,7 +1038,7 @@ export const apiService = {
 
   async exportAnalyticsReport(
     category: string,
-    formatType: 'csv' | 'json' = 'json',
+    formatType: 'csv' | 'json' | 'md' = 'json',
     window?: string,
     startDate?: string,
     endDate?: string
