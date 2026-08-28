@@ -71,7 +71,17 @@ class Settings(BaseSettings):
                 return self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
             if self.DATABASE_URL.startswith("sqlite:///./"):
                 # Normalize relative SQLite paths to the repository root directory
-                root_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+                core_dir = os.path.dirname(os.path.abspath(__file__))
+                app_dir = os.path.dirname(core_dir)
+                backend_dir = os.path.dirname(app_dir)
+                
+                # In Local/Render Native, backend_dir is "backend" so root is one level up.
+                # In Docker, backend_dir is "/app" which IS the root.
+                if os.path.basename(backend_dir) == "backend":
+                    root_dir = os.path.dirname(backend_dir)
+                else:
+                    root_dir = backend_dir
+                    
                 db_filename = self.DATABASE_URL[len("sqlite:///./"):]
                 abs_db_path = os.path.join(root_dir, db_filename)
                 
