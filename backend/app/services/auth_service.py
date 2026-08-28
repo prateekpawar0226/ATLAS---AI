@@ -210,23 +210,37 @@ class AuthService:
         # ──────────────────────────────────────────────────────────
         # Check Account Lockout (3 failed PIN attempts = 30 min lock)
         # ──────────────────────────────────────────────────────────
-        if user and getattr(user, "locked_until", None):
-            lock_time = user.locked_until
-            if lock_time.tzinfo is None:
-                lock_time = lock_time.replace(tzinfo=timezone.utc)
+        locked_val = getattr(user, "locked_until", None) if user else None
+        if locked_val:
+            lock_time = None
+            if isinstance(locked_val, datetime):
+                lock_time = locked_val
+            elif isinstance(locked_val, str):
+                try:
+                    lock_time = datetime.fromisoformat(locked_val.replace("Z", "+00:00"))
+                except Exception:
+                    lock_time = None
 
-            if now_utc < lock_time:
-                remaining_seconds = int((lock_time - now_utc).total_seconds())
-                remaining_mins = max(1, (remaining_seconds + 59) // 60)
-                raise ValueError(
-                    f"Account is temporarily locked due to 3 failed PIN attempts. Please try again in {remaining_mins} minute{'s' if remaining_mins > 1 else ''}."
-                )
+            if lock_time:
+                if lock_time.tzinfo is None:
+                    lock_time = lock_time.replace(tzinfo=timezone.utc)
+
+                if now_utc < lock_time:
+                    remaining_seconds = int((lock_time - now_utc).total_seconds())
+                    remaining_mins = max(1, (remaining_seconds + 59) // 60)
+                    raise ValueError(
+                        f"Account is temporarily locked due to 3 failed PIN attempts. Please try again in {remaining_mins} minute{'s' if remaining_mins > 1 else ''}."
+                    )
+                else:
+                    # Lockout duration has expired -> auto-unlock account
+                    user.locked_until = None
+                    user.failed_pin_attempts = 0
+                    db.commit()
+                    logger.info("Lockout expired and reset for user: %s", user.email)
             else:
-                # Lockout duration has expired -> auto-unlock account
                 user.locked_until = None
                 user.failed_pin_attempts = 0
                 db.commit()
-                logger.info("Lockout expired and reset for user: %s", user.email)
 
         if not user or not password_hasher.verify_password(password, user.password_hash):
             cls.log_auth_event(
