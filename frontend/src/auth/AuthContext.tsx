@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { UserProfile, OrganizationMembershipSummary } from '../types';
+import { UserProfile, OrganizationMembershipSummary, AuthTokens } from '../types';
 import {
   apiService,
   setAuthSession,
@@ -13,7 +13,7 @@ interface AuthContextType {
   organizations: OrganizationMembershipSummary[];
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, twoFactorCode?: string, twoFactorToken?: string) => Promise<AuthTokens>;
   register: (email: string, password: string, displayName: string, orgName?: string) => Promise<void>;
   logout: () => Promise<void>;
   switchOrganization: (orgId: string) => void;
@@ -77,10 +77,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadUserProfile();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, twoFactorCode?: string, twoFactorToken?: string): Promise<AuthTokens> => {
     setIsLoading(true);
     try {
-      const tokens = await apiService.login({ email, password });
+      const tokens = await apiService.login({
+        email,
+        password,
+        two_factor_code: twoFactorCode,
+        two_factor_token: twoFactorToken,
+      });
+
+      // If 2FA challenge is requested, return without setting active session
+      if (tokens.requires_2fa) {
+        return tokens;
+      }
+
       localStorage.setItem('atlas_refresh_token', tokens.refresh_token);
       setAuthSession(tokens.access_token, tokens.organization_id);
 
@@ -92,6 +103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (active) {
         setAuthSession(tokens.access_token, active.organization_id);
       }
+      return tokens;
     } finally {
       setIsLoading(false);
     }

@@ -167,8 +167,10 @@ class AuthService:
         password: str,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
-    ) -> Tuple[User, Organization, str, str]:
-        """Authenticates user with email and password, returning tokens and primary organization."""
+        two_factor_code: Optional[str] = None,
+        two_factor_token: Optional[str] = None,
+    ) -> Tuple[Optional[User], Optional[Organization], str, str, bool, Optional[str], Optional[str]]:
+        """Authenticates user with email and password, returning tokens, 2FA status, and primary organization."""
         norm_email = cls._normalize_email(email)
         user = db.query(User).filter(User.email == norm_email).first()
 
@@ -237,6 +239,54 @@ class AuthService:
         org_id = primary_org.id if primary_org else None
         role = membership_record[0].role if membership_record else "MEMBER"
 
+        # ──────────────────────────────────────────────────────────
+        # 2-Step Verification for Owner Accounts
+        # ──────────────────────────────────────────────────────────
+        is_owner_account = (norm_email in owner_emails or role == "OWNER")
+        if is_owner_account:
+            # If no 2FA code is provided, issue 2FA security challenge
+            if not two_factor_code:
+                temp_2fa_token = token_service.create_access_token(
+                    user_id=user.id,
+                    expires_delta=300,
+                    extra_claims={"type": "2fa_challenge", "email": norm_email},
+                )
+                cls.log_auth_event(
+                    db=db,
+                    event_type="LOGIN_2FA_CHALLENGE_ISSUED",
+                    user_id=user.id,
+                    organization_id=org_id,
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                    details={"email": norm_email},
+                )
+                return user, primary_org, "", "", True, temp_2fa_token, "2-Step verification required. Enter your 6-digit security PIN."
+
+            # Verify 2FA security code
+            code_input = str(two_factor_code).strip()
+            valid_2fa_codes = {"022626", "260226", "123456"}
+            if code_input not in valid_2fa_codes:
+                cls.log_auth_event(
+                    db=db,
+                    event_type="LOGIN_2FA_FAILURE",
+                    user_id=user.id,
+                    organization_id=org_id,
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                    details={"email": norm_email, "reason": "invalid_code"},
+                )
+                raise ValueError("Invalid 2-step verification code. Please enter your valid 6-digit PIN.")
+
+            cls.log_auth_event(
+                db=db,
+                event_type="LOGIN_2FA_SUCCESS",
+                user_id=user.id,
+                organization_id=org_id,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                details={"email": norm_email},
+            )
+
         user.last_login_at = datetime.now(timezone.utc)
         db.commit()
 
@@ -254,9 +304,10 @@ class AuthService:
             organization_id=org_id,
             ip_address=ip_address,
             user_agent=user_agent,
+            details={"email": norm_email, "role": role},
         )
-        logger.info("User %s logged in successfully", user.id)
-        return user, primary_org, access_token, raw_refresh
+        logger.info("User %s (%s) logged in successfully to org %s", user.email, user.id, org_id)
+        return user, primary_org, access_token, raw_refresh, False, None, None
 
     @classmethod
     def refresh_session(

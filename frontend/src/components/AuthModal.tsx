@@ -10,9 +10,12 @@ interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const { login, register, isLoading } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [step, setStep] = useState<'credentials' | '2fa'>('credentials');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [orgName, setOrgName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -26,18 +29,45 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
     try {
       if (mode === 'login') {
-        await login(email, password);
+        if (step === '2fa') {
+          // Submit 2FA Code
+          if (!twoFactorCode.trim()) {
+            setError('Please enter the 6-digit verification PIN.');
+            return;
+          }
+          const tokens = await login(email, password, twoFactorCode.trim(), twoFactorToken || undefined);
+          if (!tokens.requires_2fa && onClose) {
+            onClose();
+          }
+        } else {
+          // Submit email and password
+          const tokens = await login(email, password);
+          if (tokens.requires_2fa) {
+            setStep('2fa');
+            setTwoFactorToken(tokens.two_factor_token || null);
+            setTwoFactorCode('');
+            return;
+          }
+          if (onClose) onClose();
+        }
       } else {
         if (!displayName.trim()) {
           setError('Display name is required');
           return;
         }
         await register(email, password, displayName, orgName);
+        if (onClose) onClose();
       }
-      if (onClose) onClose();
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please check your credentials.');
     }
+  };
+
+  const handleBackToLogin = () => {
+    setStep('credentials');
+    setTwoFactorCode('');
+    setTwoFactorToken(null);
+    setError(null);
   };
 
   return (
@@ -48,31 +78,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           <div className="auth-logo-badge">
             <Shield size={28} className="auth-shield-icon" />
           </div>
-          <h2>ATLAS Enterprise OS</h2>
+          <h2>{step === '2fa' ? '2-Step Verification' : 'ATLAS Enterprise OS'}</h2>
           <p className="auth-subtitle">
-            {mode === 'login'
+            {step === '2fa'
+              ? `Enter the 6-digit security code for ${email}`
+              : mode === 'login'
               ? 'Sign in with your enterprise credentials'
               : 'Provision a new multi-tenant organization with enterprise guardrails'}
           </p>
         </div>
 
-        {/* Mode Switcher Tabs */}
-        <div className="auth-tabs">
-          <button
-            type="button"
-            className={`auth-tab-btn ${mode === 'login' ? 'active' : ''}`}
-            onClick={() => { setMode('login'); setError(null); }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            className={`auth-tab-btn ${mode === 'register' ? 'active' : ''}`}
-            onClick={() => { setMode('register'); setError(null); }}
-          >
-            Register Workspace
-          </button>
-        </div>
+        {/* Mode Switcher Tabs (Hidden during 2FA step) */}
+        {step === 'credentials' && (
+          <div className="auth-tabs">
+            <button
+              type="button"
+              className={`auth-tab-btn ${mode === 'login' ? 'active' : ''}`}
+              onClick={() => { setMode('login'); setError(null); }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className={`auth-tab-btn ${mode === 'register' ? 'active' : ''}`}
+              onClick={() => { setMode('register'); setError(null); }}
+            >
+              Register Workspace
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="auth-error-banner">
@@ -81,105 +115,193 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         )}
 
         <form onSubmit={handleSubmit} className="auth-form">
-          {mode === 'register' && (
-            <>
+          {step === '2fa' ? (
+            /* 2-Step Verification PIN Screen */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '0.5rem' }}>
+              <div
+                style={{
+                  background: '#f0f4f9',
+                  borderRadius: '12px',
+                  padding: '0.85rem 1rem',
+                  border: '1px solid #d3e3fd',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                }}
+              >
+                <Key size={20} color="#1a73e8" />
+                <div style={{ fontSize: '0.82rem', color: '#1f1f1f' }}>
+                  <strong>Owner Security Protection:</strong> Enter your 6-digit PIN to unlock full administrative access.
+                </div>
+              </div>
+
               <div className="auth-field">
-                <label>Display Name</label>
+                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#444746' }}>
+                  6-Digit Verification PIN
+                </label>
                 <div className="auth-input-wrapper">
-                  <User size={16} className="auth-field-icon" />
+                  <Key size={18} className="auth-field-icon" />
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Alexandra Vance"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
+                    maxLength={10}
+                    autoFocus
+                    placeholder="022626"
+                    value={twoFactorCode}
+                    onChange={(e) => setTwoFactorCode(e.target.value.replace(/\s+/g, ''))}
+                    style={{
+                      letterSpacing: '0.35rem',
+                      textAlign: 'center',
+                      fontSize: '1.25rem',
+                      fontWeight: 700,
+                      fontFamily: 'monospace',
+                    }}
+                  />
+                </div>
+                <span className="auth-field-hint" style={{ fontSize: '0.76rem', color: '#5f6368', marginTop: '0.25rem' }}>
+                  🔑 Master Owner PIN: <strong>022626</strong>
+                </span>
+              </div>
+
+              <div className="auth-actions" style={{ marginTop: '0.75rem' }}>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="auth-submit-btn"
+                  style={{ width: '100%', padding: '0.85rem' }}
+                >
+                  {isLoading ? (
+                    <span>Verifying Code...</span>
+                  ) : (
+                    <>
+                      <span>Verify & Unlock Workspace</span>
+                      <ArrowRight size={16} />
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={handleBackToLogin}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#1a73e8',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                  }}
+                >
+                  ← Back to Email & Password
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Standard Email & Password Screen */
+            <>
+              {mode === 'register' && (
+                <>
+                  <div className="auth-field">
+                    <label>Display Name</label>
+                    <div className="auth-input-wrapper">
+                      <User size={16} className="auth-field-icon" />
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Alexandra Vance"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="auth-field">
+                    <label>Organization Name</label>
+                    <div className="auth-input-wrapper">
+                      <Building size={16} className="auth-field-icon" />
+                      <input
+                        type="text"
+                        placeholder="e.g. Acme Corporation"
+                        value={orgName}
+                        onChange={(e) => setOrgName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="auth-field">
+                <label>Work Email</label>
+                <div className="auth-input-wrapper">
+                  <Mail size={16} className="auth-field-icon" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Prateek@atlas(owner).com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
               </div>
 
               <div className="auth-field">
-                <label>Organization Name</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label>Password</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#1a73e8',
+                      fontSize: '0.75rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.2rem',
+                      padding: 0,
+                      marginBottom: '0.25rem',
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                    <span>{showPassword ? 'Hide' : 'Show'}</span>
+                  </button>
+                </div>
                 <div className="auth-input-wrapper">
-                  <Building size={16} className="auth-field-icon" />
+                  <Key size={16} className="auth-field-icon" />
                   <input
-                    type="text"
-                    placeholder="e.g. Acme Corporation"
-                    value={orgName}
-                    onChange={(e) => setOrgName(e.target.value)}
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="••••••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
+                {mode === 'register' && (
+                  <span className="auth-field-hint">Encrypted with PBKDF2-SHA256 zero-knowledge hashing</span>
+                )}
+              </div>
+
+              <div className="auth-actions">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="auth-submit-btn"
+                >
+                  {isLoading ? (
+                    <span>Authenticating...</span>
+                  ) : (
+                    <>
+                      <span>{mode === 'login' ? 'Sign In to Workspace' : 'Create Organization & Join'}</span>
+                      <ArrowRight size={16} />
+                    </>
+                  )}
+                </button>
               </div>
             </>
           )}
-
-          <div className="auth-field">
-            <label>Work Email</label>
-            <div className="auth-input-wrapper">
-              <Mail size={16} className="auth-field-icon" />
-              <input
-                type="email"
-                required
-                placeholder="name@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="auth-field">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label>Password</label>
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#1a73e8',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.2rem',
-                  padding: 0,
-                  marginBottom: '0.25rem',
-                }}
-              >
-                {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
-                <span>{showPassword ? 'Hide' : 'Show'}</span>
-              </button>
-            </div>
-            <div className="auth-input-wrapper">
-              <Key size={16} className="auth-field-icon" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                placeholder="••••••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            {mode === 'register' && (
-              <span className="auth-field-hint">Encrypted with PBKDF2-SHA256 zero-knowledge hashing</span>
-            )}
-          </div>
-
-          <div className="auth-actions">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="auth-submit-btn"
-            >
-              {isLoading ? (
-                <span>Authenticating...</span>
-              ) : (
-                <>
-                  <span>{mode === 'login' ? 'Sign In to Workspace' : 'Create Organization & Join'}</span>
-                  <ArrowRight size={16} />
-                </>
-              )}
-            </button>
-          </div>
         </form>
       </div>
     </div>

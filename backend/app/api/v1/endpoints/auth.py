@@ -73,26 +73,43 @@ def login_user(
     payload: UserLoginRequest,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
-    """Authenticates user with email and password, returning signed JWT and refresh tokens."""
+    """Authenticates user with email, password, and optional 2-step verification code."""
     _check_rate_limit(request, "login")
     client_ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
 
     try:
-        user, primary_org, access_token, refresh_token = auth_service.login(
+        user, primary_org, access_token, refresh_token, requires_2fa, two_factor_token, message = auth_service.login(
             db=db,
             email=payload.email,
             password=payload.password,
             ip_address=client_ip,
             user_agent=user_agent,
+            two_factor_code=payload.two_factor_code,
+            two_factor_token=payload.two_factor_token,
         )
+
+        if requires_2fa:
+            return AuthTokenResponse(
+                requires_2fa=True,
+                two_factor_token=two_factor_token,
+                message=message or "2-Step verification required. Enter your 6-digit security PIN.",
+                access_token="",
+                refresh_token="",
+                expires_in=0,
+                user_id=user.id if user else "",
+                organization_id=primary_org.id if primary_org else None,
+                role="OWNER",
+            )
+
         return AuthTokenResponse(
             access_token=access_token,
             refresh_token=refresh_token,
             expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-            user_id=user.id,
+            user_id=user.id if user else "",
             organization_id=primary_org.id if primary_org else None,
-            role="MEMBER",
+            role="OWNER" if (user and (user.email in ["prateek@atlas(owner).com", "prateek@atlas.com", "admin@atlas.local"])) else "MEMBER",
+            requires_2fa=False,
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))

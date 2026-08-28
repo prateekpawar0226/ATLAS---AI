@@ -182,7 +182,7 @@ export const apiService = {
     return handleResponse<AuthTokens>(response);
   },
 
-  async login(data: { email: string; password: string }): Promise<AuthTokens> {
+  async login(data: { email: string; password: string; two_factor_code?: string; two_factor_token?: string }): Promise<AuthTokens> {
     const response = await fetch(`${API_BASE}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
