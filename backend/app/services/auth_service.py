@@ -310,6 +310,72 @@ class AuthService:
         return user, primary_org, access_token, raw_refresh, False, None, None
 
     @classmethod
+    def guest_login(
+        cls,
+        db: Session,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> Tuple[User, Organization, str, str]:
+        """Provides instant zero-credential guest session with access to the default organization."""
+        guest_email = "guest@atlas.os"
+        user = db.query(User).filter(User.email == guest_email).first()
+        if not user:
+            user = User(
+                email=guest_email,
+                password_hash=password_hasher.hash_password(uuid.uuid4().hex),
+                display_name="Guest Explorer",
+                status="ACTIVE",
+            )
+            db.add(user)
+            db.flush()
+
+        default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
+        if not default_org:
+            default_org = Organization(
+                name="Acme Global Dynamics",
+                slug="default-org",
+                status="ACTIVE",
+            )
+            db.add(default_org)
+            db.flush()
+
+        membership = db.query(Membership).filter(
+            Membership.organization_id == default_org.id,
+            Membership.user_id == user.id,
+        ).first()
+        if not membership:
+            membership = Membership(
+                organization_id=default_org.id,
+                user_id=user.id,
+                role="MEMBER",
+                status="ACTIVE",
+            )
+            db.add(membership)
+            db.flush()
+
+        user.last_login_at = datetime.now(timezone.utc)
+        access_token = token_service.create_access_token(
+            user_id=user.id,
+            extra_claims={"org_id": default_org.id, "role": membership.role},
+        )
+        raw_refresh, _ = token_service.create_refresh_token(db, user.id)
+        db.commit()
+        db.refresh(user)
+        db.refresh(default_org)
+
+        cls.log_auth_event(
+            db=db,
+            event_type="GUEST_LOGIN_SUCCESS",
+            user_id=user.id,
+            organization_id=default_org.id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            details={"email": guest_email, "role": membership.role},
+        )
+        logger.info("Guest session created for %s in org %s", user.id, default_org.id)
+        return user, default_org, access_token, raw_refresh
+
+    @classmethod
     def refresh_session(
         cls,
         db: Session,

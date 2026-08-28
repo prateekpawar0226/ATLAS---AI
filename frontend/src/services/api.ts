@@ -86,26 +86,25 @@ import {
 } from '../types';
 
 const normalizeApiBase = (url?: string): string => {
-  if (!url || url.trim() === '') {
-    if (typeof window !== 'undefined' && window.location) {
-      const hostname = window.location.hostname;
-      if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-        return window.location.origin;
-      }
+  if (url && url.trim()) {
+    const trimmed = url.trim().replace(/\/+$/, '');
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+      return trimmed;
     }
-    return import.meta.env.PROD ? 'https://atlas-ai-vie1.onrender.com' : 'http://localhost:8000';
+    return `https://${trimmed}`;
   }
-  const trimmed = url.trim().replace(/\/+$/, '');
-  if (!trimmed) {
-    if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+  if (typeof window !== 'undefined' && window.location) {
+    const hostname = window.location.hostname;
+    const port = window.location.port;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      if (port === '5173' || port === '3000') {
+        return `http://${hostname}:8000`;
+      }
       return window.location.origin;
     }
-    return 'http://localhost:8000';
+    return window.location.origin;
   }
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
+  return import.meta.env.PROD ? 'https://atlas-ai-vie1.onrender.com' : 'http://localhost:8000';
 };
 
 const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
@@ -178,6 +177,14 @@ export const apiService = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
+    });
+    return handleResponse<AuthTokens>(response);
+  },
+
+  async guestLogin(): Promise<AuthTokens> {
+    const response = await fetch(`${API_BASE}/api/v1/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
     });
     return handleResponse<AuthTokens>(response);
   },

@@ -33,7 +33,7 @@ import {
 import { HealthCheckState, Employee } from './types';
 
 const MainAppContent: React.FC = () => {
-  const { user, currentOrg, isAuthenticated, isLoading: isAuthLoading, logout } = useAuth();
+  const { user, currentOrg, isAuthenticated, isLoading: isAuthLoading, loginAsGuest, logout } = useAuth();
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
@@ -171,6 +171,9 @@ const MainAppContent: React.FC = () => {
           onExploreDemo={() => {
             setIsDemoMode(true);
             loadEmployees();
+          }}
+          onGuestLogin={async () => {
+            await loginAsGuest();
           }}
           onLogin={() => setIsAuthModalOpen(true)}
         />

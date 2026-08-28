@@ -67,6 +67,35 @@ def register_user(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
+@router.post("/guest", response_model=AuthTokenResponse)
+def login_as_guest(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> AuthTokenResponse:
+    """Provisions an instant zero-credential guest session with access to pre-configured AI Employees."""
+    _check_rate_limit(request, "guest")
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    try:
+        user, org, access_token, refresh_token = auth_service.guest_login(
+            db=db,
+            ip_address=client_ip,
+            user_agent=user_agent,
+        )
+        return AuthTokenResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            user_id=user.id,
+            organization_id=org.id,
+            role="MEMBER",
+            requires_2fa=False,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.post("/login", response_model=AuthTokenResponse)
 def login_user(
     request: Request,
