@@ -21,6 +21,7 @@ import { EmployeeConnectorModal } from './components/EmployeeConnectorModal';
 import { CreateEmployeeModal } from './components/CreateEmployeeModal';
 import { VisualWorkflowBuilder } from './components/VisualWorkflowBuilder';
 import { ScheduledCronCenter } from './components/ScheduledCronCenter';
+import { AdminTestStudio } from './components/AdminTestStudio';
 import {
   getHealth,
   listEmployees,
@@ -303,6 +304,12 @@ const MainAppContent: React.FC = () => {
         {activeTab === 'privacy' && (
           <div className="content-container">
             <PrivacyCenter />
+          </div>
+        )}
+
+        {activeTab === 'admin_test' && (
+          <div className="content-container">
+            <AdminTestStudio />
           </div>
         )}
 

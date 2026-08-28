@@ -1,3 +1,4 @@
+from app.db.session import engine, Base
 from contextlib import asynccontextmanager
 import time
 from fastapi import FastAPI, Request
@@ -33,6 +34,15 @@ async def lifespan(app: FastAPI):
     # 1. Validate environment configuration
     validate_and_enforce_configuration(settings)
     logger.info("Initializing %s v%s in %s mode", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT)
+
+    # 2. Ensure database schema is initialized on startup
+    if engine is not None:
+        try:
+            import app.models  # noqa: F401
+            Base.metadata.create_all(bind=engine)
+            logger.info("Database schema initialized / verified.")
+        except Exception as exc:
+            logger.warning("Database schema auto-creation notice: %s", exc)
 
     yield
 

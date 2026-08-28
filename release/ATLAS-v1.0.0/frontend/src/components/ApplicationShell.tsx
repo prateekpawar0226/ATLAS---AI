@@ -27,6 +27,7 @@ import {
   Workflow,
   Clock,
   MessageSquare,
+  FlaskConical,
 } from 'lucide-react';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { NotificationCenter } from './NotificationCenter';
@@ -123,14 +124,22 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
     ...(!isDemoMode
       ? [
           {
-            label: 'Production & Readiness',
+            label: 'Production & Admin Lab',
             items: [
+              { key: 'admin_test', label: 'Admin & Test Studio', icon: FlaskConical, badge: 'TEST' },
               { key: 'readiness', label: 'Beta Readiness', icon: Gauge },
               { key: 'system', label: 'System Telemetry', icon: Activity },
             ],
           },
         ]
-      : []),
+      : [
+          {
+            label: 'Admin & Diagnostics',
+            items: [
+              { key: 'admin_test', label: 'Admin & Test Studio', icon: FlaskConical, badge: 'TEST' },
+            ],
+          },
+        ]),
   ];
 
   return (

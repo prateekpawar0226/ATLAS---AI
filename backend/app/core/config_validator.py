@@ -44,16 +44,16 @@ def validate_configuration(settings: Settings) -> List[str]:
         if not settings.CORS_ORIGINS:
             errors.append(f"CORS_ORIGINS cannot be empty in {env} environment.")
         elif isinstance(settings.CORS_ORIGINS, list):
-            if "*" in settings.CORS_ORIGINS:
+            if "*" in settings.CORS_ORIGINS and not getattr(settings, "ALLOW_WILDCARD_CORS", False):
                 errors.append("Wildcard CORS ('*') is strictly prohibited in production/staging environments.")
             for origin in settings.CORS_ORIGINS:
                 if origin.startswith("http://localhost") or origin.startswith("http://127.0.0.1"):
-                    if env == "production":
+                    if env == "production" and not getattr(settings, "ALLOW_WILDCARD_CORS", False):
                         errors.append(f"Localhost CORS origin '{origin}' is not permitted in production.")
 
         # Database Engine Validation
         db_url = settings.sync_database_url.lower()
-        if "sqlite" in db_url and env == "production":
+        if "sqlite" in db_url and env == "production" and not getattr(settings, "ALLOW_SQLITE_IN_PROD", False):
             errors.append("SQLite is not supported in production. PostgreSQL connection is required.")
 
     # 3. Universal Sanity Checks

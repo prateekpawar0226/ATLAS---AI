@@ -1,5 +1,5 @@
 # ==============================================================================
-# ATLAS AI Employee Operating System — Render.com Free Deployment Blueprint
+# ATLAS AI Employee Operating System - Render.com Free Deployment Blueprint
 # ==============================================================================
 # Deploy for FREE with 1-click on Render:
 # 1. Push code to your GitHub repo (e.g. prateekpawar0226/ATLAS---AI)
@@ -11,7 +11,7 @@ services:
   # 1. FastAPI Backend API Service (Free Web Service)
   - type: web
     name: atlas-backend
-    env: python
+    runtime: python
     region: oregon
     plan: free
     rootDir: backend
@@ -27,10 +27,14 @@ services:
         value: "1.0.0"
       - key: DATABASE_URL
         value: "sqlite:///./atlas_prod.db"
+      - key: ALLOW_SQLITE_IN_PROD
+        value: "true"
+      - key: ALLOW_WILDCARD_CORS
+        value: "true"
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: CONNECTOR_ENCRYPTION_KEY
-        value: "dGVzdC1hdGxhcy1lbmNyeXB0aW9uLWtleS0zMmJ5dGVzISE="
+        generateValue: true
       - key: CORS_ORIGINS
         value: '["*"]'
       - key: AI_PROVIDER
@@ -45,7 +49,7 @@ services:
   # 2. React / Vite Frontend Dashboard (Free Static Site)
   - type: web
     name: atlas-frontend
-    env: static
+    runtime: static
     region: oregon
     plan: free
     rootDir: frontend

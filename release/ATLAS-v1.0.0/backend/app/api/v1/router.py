@@ -32,6 +32,7 @@ from app.api.v1.endpoints import (
     gateway_keys,
     swarm,
     schedules,
+    admin_testing,
 )
 
 api_router = APIRouter()
@@ -67,3 +68,4 @@ api_router.include_router(billing.router, tags=["Billing & Subscriptions"])
 api_router.include_router(gateway_keys.router, prefix="/gateway/keys", tags=["AI Gateway & Key Pool"])
 api_router.include_router(swarm.router, prefix="/swarm", tags=["Multi-Agent Swarm Collaboration"])
 api_router.include_router(schedules.router, prefix="/schedules", tags=["Autonomous Task Schedules"])
+api_router.include_router(admin_testing.router, tags=["Admin & Test Studio"])

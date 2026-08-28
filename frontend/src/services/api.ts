@@ -85,7 +85,17 @@ import {
   AdminDeploymentConfigResponse,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const normalizeApiBase = (url?: string): string => {
+  if (!url) return 'http://localhost:8000';
+  const trimmed = url.trim().replace(/\/+$/, '');
+  if (!trimmed) return 'http://localhost:8000';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+};
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
 
 let authToken: string | null = localStorage.getItem('atlas_access_token');
 let activeOrgId: string | null = localStorage.getItem('atlas_active_org_id');

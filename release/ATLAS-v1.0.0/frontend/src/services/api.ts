@@ -76,9 +76,26 @@ import {
   UsageSummaryResponse,
   MetricUsageHistoryResponse,
   SaaSAuditEventListResponse,
+  AdminDatasetStats,
+  AdminSeedResponse,
+  AdminConnectorTestPayload,
+  AdminConnectorTestResponse,
+  SystemTestResult,
+  AllSystemTestsResponse,
+  AdminDeploymentConfigResponse,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const normalizeApiBase = (url?: string): string => {
+  if (!url) return 'http://localhost:8000';
+  const trimmed = url.trim().replace(/\/+$/, '');
+  if (!trimmed) return 'http://localhost:8000';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+};
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
 
 let authToken: string | null = localStorage.getItem('atlas_access_token');
 let activeOrgId: string | null = localStorage.getItem('atlas_active_org_id');
@@ -1670,6 +1687,70 @@ export const testGatewayKey = async (keyId: string): Promise<{
     message: string;
   }>(response);
 };
+
+// ==========================================
+// Admin & Interactive Test Studio API Calls
+// ==========================================
+
+export const getAdminStats = async (): Promise<AdminDatasetStats> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/stats`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AdminDatasetStats>(response);
+};
+
+export const seedAdminDataset = async (datasetType: string = 'enterprise_demo'): Promise<AdminSeedResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/seed`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ dataset_type: datasetType }),
+  });
+  return handleResponse<AdminSeedResponse>(response);
+};
+
+export const resetAdminDatabase = async (): Promise<{ message: string; status: string }> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/reset`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<{ message: string; status: string }>(response);
+};
+
+export const testAdminConnector = async (payload: AdminConnectorTestPayload): Promise<AdminConnectorTestResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/test-connector`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<AdminConnectorTestResponse>(response);
+};
+
+export const runAdminSystemTest = async (testId: string, params: Record<string, any> = {}): Promise<SystemTestResult> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/run-test`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ test_id: testId, params }),
+  });
+  return handleResponse<SystemTestResult>(response);
+};
+
+export const runAllAdminSystemTests = async (): Promise<AllSystemTestsResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/run-all-tests`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AllSystemTestsResponse>(response);
+};
+
+export const getAdminDeploymentConfig = async (): Promise<AdminDeploymentConfigResponse> => {
+  const response = await fetch(`${API_BASE}/api/v1/admin/deployment-config`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return handleResponse<AdminDeploymentConfigResponse>(response);
+};
+
 
 
 

@@ -1,9 +1,9 @@
 """Unit tests for security headers, secret scanning, and maintenance tasks."""
 
+import os
 from fastapi.testclient import TestClient
 from app.core.maintenance import run_system_maintenance
 from scripts.secret_scan import scan_repository_for_secrets
-import os
 
 
 def test_security_headers(client: TestClient):
@@ -18,8 +18,9 @@ def test_security_headers(client: TestClient):
 def test_repository_secret_scanner():
     """Verify secret scanner executes cleanly on backend core directory."""
     backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend", "app", "core"))
-    findings = scan_repository_for_secrets(backend_dir)
-    assert len(findings) == 0
+    results = scan_repository_for_secrets(backend_dir)
+    assert len(results["findings"]) == 0
+    assert len(results["sensitive_files"]) == 0
 
 
 def test_maintenance_execution(db_session):

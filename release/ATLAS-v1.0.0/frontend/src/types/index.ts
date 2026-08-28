@@ -1374,3 +1374,102 @@ export interface CostSummaryResponse {
   usage: CostUsageData;
   estimated_costs: CostEstimatesData;
 }
+
+// ==========================================
+// Admin & Interactive Test Studio Types
+// ==========================================
+
+export interface AdminDatasetStats {
+  organizations: number;
+  users: number;
+  employees: number;
+  documents: number;
+  document_chunks: number;
+  tasks: number;
+  task_steps: number;
+  conversations: number;
+  messages: number;
+  memories: number;
+  connectors: number;
+  connector_permissions: number;
+  connector_audit_logs: number;
+  guardrail_events: number;
+  tool_executions: number;
+  timestamp: string;
+}
+
+export interface AdminSeedResponse {
+  message: string;
+  dataset_type: string;
+  created_counts: Record<string, number>;
+  primary_org_id?: string;
+  primary_org_slug?: string;
+  timestamp: string;
+}
+
+export interface AdminConnectorTestPayload {
+  connector_type: string;
+  action: string;
+  payload: Record<string, any>;
+  simulate_condition?: string;
+}
+
+export interface AdminConnectorTestResponse {
+  status: 'PASS' | 'FAIL' | 'EXPECTED_ERROR';
+  http_status: number;
+  connector_type: string;
+  action: string;
+  latency_ms: number;
+  response?: any;
+  error_class?: string;
+  error_message?: string;
+  audit_recorded: boolean;
+  timestamp: string;
+}
+
+export interface SystemTestStep {
+  step: string;
+  status: 'PASS' | 'FAIL' | 'WARN';
+  details?: string;
+}
+
+export interface SystemTestResult {
+  test_id: string;
+  name: string;
+  status: 'PASS' | 'FAIL' | 'WARN';
+  latency_ms: number;
+  steps: SystemTestStep[];
+  details?: string;
+  error?: string;
+}
+
+export interface AllSystemTestsResponse {
+  total_tests: number;
+  passed_tests: number;
+  failed_tests: number;
+  score_percentage: number;
+  overall_status: 'PASS' | 'FAIL';
+  total_duration_ms: number;
+  test_results: SystemTestResult[];
+  timestamp: string;
+}
+
+export interface FreePlatformItem {
+  name: string;
+  tier: string;
+  config_file: string;
+  setup_time_mins: number;
+  guide: string;
+}
+
+export interface ZeroCostAIModeItem {
+  provider: string;
+  cost: string;
+  env_config: string;
+}
+
+export interface AdminDeploymentConfigResponse {
+  supported_free_platforms: FreePlatformItem[];
+  zero_cost_ai_modes: ZeroCostAIModeItem[];
+  recommended_production_env: Record<string, string>;
+}

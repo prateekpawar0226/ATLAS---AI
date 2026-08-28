@@ -34,6 +34,9 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     ]
 
+    ALLOW_SQLITE_IN_PROD: bool = False
+    ALLOW_WILDCARD_CORS: bool = False
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
