@@ -43,14 +43,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const handleQuickOwnerLogin = async () => {
     setError(null);
     try {
-      await login('admin@atlas.local', 'AtlasDev123!');
+      await login('Prateek@atlas(owner).com', 'Prateek@atlas0226');
       if (onClose) onClose();
     } catch (err: any) {
       try {
-        await register('admin@atlas.local', 'AtlasDev123!', 'Dev Admin (Owner)', 'Acme Global Dynamics');
+        await register('Prateek@atlas(owner).com', 'Prateek@atlas0226', 'Prateek (Owner)', 'Acme Global Dynamics');
         if (onClose) onClose();
       } catch (regErr: any) {
-        setError(err.message || regErr.message || 'Owner authentication failed');
+        try {
+          await login('prateek@atlas.com', 'Prateek@atlas0226');
+          if (onClose) onClose();
+        } catch {
+          setError(err.message || regErr.message || 'Owner authentication failed. Please try again.');
+        }
       }
     }
   };
@@ -96,7 +101,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             }}
           >
             <Zap size={18} fill="#ffffff" />
-            <span>⚡ 1-Click Login as Workspace Owner</span>
+            <span>⚡ 1-Click Login as Workspace Owner (Prateek)</span>
           </button>
         </div>
 

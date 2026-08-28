@@ -23,7 +23,7 @@ class AuthService:
         if not email:
             raise ValueError("Email is required.")
         email = email.strip().lower()
-        email_pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
+        email_pattern = r"^[\w\.\+()_-]+@[\w\.\+()_-]+\.[a-zA-Z0-9_.-]+$"
         if not re.match(email_pattern, email):
             raise ValueError("Invalid email format.")
         return email
@@ -172,8 +172,10 @@ class AuthService:
         norm_email = cls._normalize_email(email)
         user = db.query(User).filter(User.email == norm_email).first()
 
-        # Auto-provision default owner if missing on fresh deployment instances
-        if not user and norm_email == "admin@atlas.local" and password == "AtlasDev123!":
+        # Auto-provision owner if missing on fresh deployment instances
+        owner_emails = ["prateek@atlas(owner).com", "prateek@atlas.com", "admin@atlas.local"]
+        owner_passwords = ["Prateek@atlas0226", "AtlasDev123!"]
+        if not user and norm_email in owner_emails and password in owner_passwords:
             default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
             if not default_org:
                 default_org = Organization(
@@ -184,9 +186,9 @@ class AuthService:
                 db.add(default_org)
                 db.flush()
             user = User(
-                email="admin@atlas.local",
-                password_hash=password_hasher.hash_password("AtlasDev123!"),
-                display_name="Dev Admin (Owner)",
+                email=norm_email,
+                password_hash=password_hasher.hash_password("Prateek@atlas0226" if "Prateek" in password else "AtlasDev123!"),
+                display_name="Prateek (Owner)",
                 status="ACTIVE",
             )
             db.add(user)
@@ -199,7 +201,7 @@ class AuthService:
             )
             db.add(mem)
             db.commit()
-            logger.info("Auto-provisioned default owner account: admin@atlas.local")
+            logger.info("Auto-provisioned owner account: %s", norm_email)
 
         if not user or not password_hasher.verify_password(password, user.password_hash):
             cls.log_auth_event(

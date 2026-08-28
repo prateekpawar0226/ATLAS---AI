@@ -41,13 +41,13 @@ def init_db():
             db.add(default_org)
             db.flush()
 
-        # Seed default admin/owner user
-        dev_user = db.query(User).filter(User.email == "admin@atlas.local").first()
+        # Seed default owner user
+        dev_user = db.query(User).filter(User.email.in_(["prateek@atlas(owner).com", "prateek@atlas.com", "admin@atlas.local"])).first()
         if not dev_user:
             dev_user = User(
-                email="admin@atlas.local",
-                password_hash=password_hasher.hash_password("AtlasDev123!"),
-                display_name="Dev Admin (Owner)",
+                email="prateek@atlas(owner).com",
+                password_hash=password_hasher.hash_password("Prateek@atlas0226"),
+                display_name="Prateek (Owner)",
                 status="ACTIVE",
             )
             db.add(dev_user)

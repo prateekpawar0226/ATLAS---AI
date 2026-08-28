@@ -51,8 +51,8 @@ async def lifespan(app: FastAPI):
             from app.auth.password import password_hasher
 
             with SessionLocal() as db:
-                admin_user = db.query(User).filter(User.email == "admin@atlas.local").first()
-                if not admin_user:
+                owner_user = db.query(User).filter(User.email.in_(["prateek@atlas(owner).com", "prateek@atlas.com", "admin@atlas.local"])).first()
+                if not owner_user:
                     default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
                     if not default_org:
                         default_org = Organization(
@@ -63,24 +63,24 @@ async def lifespan(app: FastAPI):
                         db.add(default_org)
                         db.flush()
 
-                    admin_user = User(
-                        email="admin@atlas.local",
-                        password_hash=password_hasher.hash_password("AtlasDev123!"),
-                        display_name="Dev Admin (Owner)",
+                    owner_user = User(
+                        email="prateek@atlas(owner).com",
+                        password_hash=password_hasher.hash_password("Prateek@atlas0226"),
+                        display_name="Prateek (Owner)",
                         status="ACTIVE",
                     )
-                    db.add(admin_user)
+                    db.add(owner_user)
                     db.flush()
 
                     membership = Membership(
                         organization_id=default_org.id,
-                        user_id=admin_user.id,
+                        user_id=owner_user.id,
                         role="OWNER",
                         status="ACTIVE",
                     )
                     db.add(membership)
                     db.commit()
-                    logger.info("Default owner account seeded: admin@atlas.local")
+                    logger.info("Owner account seeded: prateek@atlas(owner).com")
         except Exception as exc:
             logger.warning("Database schema or default owner initialization notice: %s", exc)
 
