@@ -36,14 +36,53 @@ async def lifespan(app: FastAPI):
     validate_and_enforce_configuration(settings)
     logger.info("Initializing %s v%s in %s mode", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT)
 
-    # 2. Ensure database schema is initialized on startup
+    # 2. Ensure database schema and default owner user are initialized on startup
     if engine is not None:
         try:
             import app.models  # noqa: F401
             Base.metadata.create_all(bind=engine)
             logger.info("Database schema initialized / verified.")
+
+            # Ensure default owner user exists on fresh database instances
+            from app.db.session import SessionLocal
+            from app.models.user import User
+            from app.models.organization import Organization
+            from app.models.membership import Membership
+            from app.auth.password import password_hasher
+
+            with SessionLocal() as db:
+                admin_user = db.query(User).filter(User.email == "admin@atlas.local").first()
+                if not admin_user:
+                    default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
+                    if not default_org:
+                        default_org = Organization(
+                            name="Acme Global Dynamics",
+                            slug="default-org",
+                            status="ACTIVE",
+                        )
+                        db.add(default_org)
+                        db.flush()
+
+                    admin_user = User(
+                        email="admin@atlas.local",
+                        password_hash=password_hasher.hash_password("AtlasDev123!"),
+                        display_name="Dev Admin (Owner)",
+                        status="ACTIVE",
+                    )
+                    db.add(admin_user)
+                    db.flush()
+
+                    membership = Membership(
+                        organization_id=default_org.id,
+                        user_id=admin_user.id,
+                        role="OWNER",
+                        status="ACTIVE",
+                    )
+                    db.add(membership)
+                    db.commit()
+                    logger.info("Default owner account seeded: admin@atlas.local")
         except Exception as exc:
-            logger.warning("Database schema auto-creation notice: %s", exc)
+            logger.warning("Database schema or default owner initialization notice: %s", exc)
 
     yield
 
