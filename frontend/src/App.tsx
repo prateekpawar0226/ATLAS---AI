@@ -240,24 +240,12 @@ const MainAppContent: React.FC = () => {
         )}
 
         {activeTab === 'knowledge' && (
-          <div className="content-container">
-            <KnowledgeManager
-              employee={
-                selectedEmployee ||
-                (employees.length > 0
-                  ? employees[0]
-                  : ({
-                      id: 'demo-emp-sophia-001',
-                      name: 'Sophia Vance',
-                      role: 'Principal Research & Strategy Analyst',
-                    } as any))
-              }
-              isOpen={true}
-              onClose={() => {
-                // Stay on knowledge page when close/cancel is clicked in standalone tab mode
-              }}
-            />
-          </div>
+          <KnowledgeManager
+            employees={employees}
+            selectedEmployee={selectedEmployee}
+            onSelectEmployee={setSelectedEmployee}
+            isModal={false}
+          />
         )}
 
         {activeTab === 'connectors' && (
