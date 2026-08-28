@@ -100,7 +100,7 @@ git push -u origin main
    - Deploys `atlas-backend` on the **Free Web Service** tier (Python/FastAPI).
    - Deploys `atlas-frontend` on the **Free Static Site** tier (React/Vite).
    - Links the backend API URL to the frontend automatically.
-5. Click **Apply**. Your app will be live on `https://your-atlas-frontend.onrender.com` in ~3 minutes!
+5. Click **Apply**. Your app will be live on `https://atlas-ai-vie1.onrender.com` in ~3 minutes!
 
 #### Method B: Single-Container Unified Web Service (Docker)
 1. Click **New +** -> **Web Service** -> select `prateekpawar0226/ATLAS---AI`.
@@ -109,8 +109,14 @@ git push -u origin main
 4. Set Environment Variables:
    - `ENVIRONMENT` = `production`
    - `ALLOW_SQLITE_IN_PROD` = `true`
-   - `JWT_SECRET_KEY` = (generate a random 32+ char string)
-5. Click **Create Web Service**.
+   - `ALLOW_WILDCARD_CORS` = `true`
+   - `CORS_ORIGINS` = `["*"]`
+   - `JWT_SECRET_KEY` = `atlas-production-jwt-key-2026-super-secure-32chars`
+   - `CONNECTOR_ENCRYPTION_KEY` = `c3VwZXItc2VjdXJlLWZlcm5ldC1rZXktMzJieXRlcyEh`
+   - `AI_PROVIDER` = `openai_compatible`
+   - `AI_API_KEY` = `mock-atlas-key-2026`
+   - `AI_MODEL` = `gpt-4o-mini`
+5. Click **Create Web Service**. Your app is live at `https://atlas-ai-vie1.onrender.com`!
 
 > [!TIP]
 > If you create a manual backend-only service on Render, make sure to set **Root Directory** to `backend` or **Dockerfile Path** to `backend/Dockerfile` in **Settings > Build & Deploy**.

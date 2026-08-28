@@ -86,9 +86,22 @@ import {
 } from '../types';
 
 const normalizeApiBase = (url?: string): string => {
-  if (!url) return 'http://localhost:8000';
+  if (!url || url.trim() === '') {
+    if (typeof window !== 'undefined' && window.location) {
+      const hostname = window.location.hostname;
+      if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
+        return window.location.origin;
+      }
+    }
+    return import.meta.env.PROD ? 'https://atlas-ai-vie1.onrender.com' : 'http://localhost:8000';
+  }
   const trimmed = url.trim().replace(/\/+$/, '');
-  if (!trimmed) return 'http://localhost:8000';
+  if (!trimmed) {
+    if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      return window.location.origin;
+    }
+    return 'http://localhost:8000';
+  }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
     return trimmed;
   }

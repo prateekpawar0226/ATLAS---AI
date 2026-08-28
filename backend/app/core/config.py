@@ -32,6 +32,7 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000",
+        "https://atlas-ai-vie1.onrender.com",
     ]
 
     ALLOW_SQLITE_IN_PROD: bool = False
