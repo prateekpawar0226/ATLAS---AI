@@ -202,7 +202,7 @@ const MainAppContent: React.FC = () => {
       <ApplicationShell
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab)}
-        currentUser={user || (isDemoMode ? { display_name: 'Demo Executive', email: 'demo@acme.example' } : undefined)}
+        currentUser={user ? { ...user, role: currentOrg?.role || 'MEMBER' } : (isDemoMode ? { display_name: 'Demo Executive', email: 'demo@acme.example', role: 'OWNER' } : undefined)}
         activeOrg={currentOrg ? { name: currentOrg.organization_name } : (isDemoMode ? { name: 'Acme Global Dynamics (Demo)' } : undefined)}
         isDemoMode={isDemoMode}
         onExitDemo={() => setIsDemoMode(false)}

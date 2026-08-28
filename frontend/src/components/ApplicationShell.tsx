@@ -499,7 +499,7 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
                     {currentUser?.display_name || 'Admin Owner'}
                   </div>
                   <div style={{ fontSize: '0.65rem', color: '#5f6368' }}>
-                    {isDemoMode ? 'Demo Mode' : 'Owner'}
+                    {isDemoMode ? 'Demo Mode' : (currentUser?.role || 'Member')}
                   </div>
                 </div>
 
