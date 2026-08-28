@@ -365,7 +365,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             {onGuestLogin && (
               <button
-                onClick={onGuestLogin}
+                type="button"
+                onClick={(e) => { e.preventDefault(); onGuestLogin(); }}
                 style={{
                   padding: '0.5rem 1rem',
                   fontSize: '0.82rem',
@@ -536,7 +537,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {onGuestLogin && (
               <button
-                onClick={onGuestLogin}
+                type="button"
+                onClick={(e) => { e.preventDefault(); onGuestLogin(); }}
                 style={{
                   padding: '0.85rem 1.6rem',
                   borderRadius: '12px',

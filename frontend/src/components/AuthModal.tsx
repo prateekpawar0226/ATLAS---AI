@@ -171,7 +171,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           <div style={{ marginBottom: '1.25rem' }}>
             <button
               type="button"
-              onClick={handleGuestLogin}
+              onClick={(e) => { e.preventDefault(); handleGuestLogin(); }}
               disabled={isSubmitting || isGuestLoading}
               style={{
                 width: '100%',
