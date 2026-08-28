@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
             from app.auth.password import password_hasher
 
             with SessionLocal() as db:
-                owner_user = db.query(User).filter(User.email.in_(["prateek@atlas(owner).com", "prateek@atlas.com", "admin@atlas.local"])).first()
+                owner_user = db.query(User).filter(User.email.in_(["prateek@atlas.com", "prateek@atlas(owner).com"])).first()
                 if not owner_user:
                     default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
                     if not default_org:
@@ -64,7 +64,7 @@ async def lifespan(app: FastAPI):
                         db.flush()
 
                     owner_user = User(
-                        email="prateek@atlas(owner).com",
+                        email="prateek@atlas.com",
                         password_hash=password_hasher.hash_password("Prateek@atlas0226"),
                         display_name="Prateek (Owner)",
                         status="ACTIVE",

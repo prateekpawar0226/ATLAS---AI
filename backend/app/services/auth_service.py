@@ -175,8 +175,8 @@ class AuthService:
         user = db.query(User).filter(User.email == norm_email).first()
 
         # Auto-provision owner if missing on fresh deployment instances
-        owner_emails = ["prateek@atlas(owner).com", "prateek@atlas.com", "admin@atlas.local"]
-        owner_passwords = ["Prateek@atlas0226", "AtlasDev123!"]
+        owner_emails = ["prateek@atlas.com", "prateek@atlas(owner).com"]
+        owner_passwords = ["Prateek@atlas0226"]
         if not user and norm_email in owner_emails and password in owner_passwords:
             default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
             if not default_org:
@@ -189,7 +189,7 @@ class AuthService:
                 db.flush()
             user = User(
                 email=norm_email,
-                password_hash=password_hasher.hash_password("Prateek@atlas0226" if "Prateek" in password else "AtlasDev123!"),
+                password_hash=password_hasher.hash_password("Prateek@atlas0226"),
                 display_name="Prateek (Owner)",
                 status="ACTIVE",
             )
@@ -240,7 +240,7 @@ class AuthService:
         role = membership_record[0].role if membership_record else "MEMBER"
 
         # ──────────────────────────────────────────────────────────
-        # 2-Step Verification for Owner Accounts
+        # 2-Step Verification for Owner Accounts (PIN: 022626)
         # ──────────────────────────────────────────────────────────
         is_owner_account = (norm_email in owner_emails or role == "OWNER")
         if is_owner_account:
@@ -262,9 +262,9 @@ class AuthService:
                 )
                 return user, primary_org, "", "", True, temp_2fa_token, "2-Step verification required. Enter your 6-digit security PIN."
 
-            # Verify 2FA security code
+            # Verify 2FA security code - only 022626 accepted
             code_input = str(two_factor_code).strip()
-            valid_2fa_codes = {"022626", "260226", "123456"}
+            valid_2fa_codes = {"022626"}
             if code_input not in valid_2fa_codes:
                 cls.log_auth_event(
                     db=db,
