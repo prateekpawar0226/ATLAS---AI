@@ -1,5 +1,6 @@
 from app.db.session import engine, Base
 from contextlib import asynccontextmanager
+from pathlib import Path
 import time
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -107,15 +108,51 @@ def create_application() -> FastAPI:
     # 6. API v1 versioned router prefix
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
-    @app.get("/", tags=["Root"])
-    def root():
-        return {
-            "name": settings.PROJECT_NAME,
-            "version": settings.VERSION,
-            "environment": settings.ENVIRONMENT,
-            "docs": "/docs",
-            "health": "/health",
-        }
+    # 7. Single-Container Unified Mode: Serve frontend static SPA if present
+    possible_static_paths = [
+        Path("/app/static"),
+        Path(__file__).resolve().parent.parent / "static",
+        Path(__file__).resolve().parent.parent.parent / "frontend" / "dist",
+    ]
+    static_dir = next((p for p in possible_static_paths if p.is_dir() and (p / "index.html").exists()), None)
+
+    if static_dir:
+        from fastapi.staticfiles import StaticFiles
+        from fastapi.responses import FileResponse
+
+        assets_dir = static_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="static_assets")
+
+        @app.get("/", tags=["Frontend"])
+        @app.get("/{full_path:path}", tags=["Frontend"], include_in_schema=False)
+        async def serve_spa(full_path: str = ""):
+            # Do not intercept API, docs, redoc, openapi, or health endpoints
+            if full_path and (
+                full_path.startswith("api")
+                or full_path.startswith("docs")
+                or full_path.startswith("redoc")
+                or full_path.startswith("health")
+                or full_path.startswith("openapi.json")
+            ):
+                return {"detail": "Endpoint not found"}
+
+            if full_path:
+                candidate = static_dir / full_path
+                if candidate.is_file():
+                    return FileResponse(str(candidate))
+
+            return FileResponse(str(static_dir / "index.html"))
+    else:
+        @app.get("/", tags=["Root"])
+        def root():
+            return {
+                "name": settings.PROJECT_NAME,
+                "version": settings.VERSION,
+                "environment": settings.ENVIRONMENT,
+                "docs": "/docs",
+                "health": "/health",
+            }
 
     return app
 

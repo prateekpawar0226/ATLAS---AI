@@ -90,16 +90,30 @@ git push -u origin main
 
 ## 4. 1-Click Free Cloud Server Deployment Options
 
-### Platform 1: Render.com (100% Free Blueprint)
+### Platform 1: Render.com (100% Free Blueprint or 1-Click Docker)
 
+#### Method A: 1-Click Blueprint (Recommended — Zero Configuration)
 1. Sign up for a free account at [render.com](https://render.com/).
 2. In the Render Dashboard, click **New +** -> **Blueprint**.
 3. Select your repository `prateekpawar0226/ATLAS---AI`.
-4. Render will read the [`render.yaml`](./render.yaml) file automatically:
+4. Render reads [`render.yaml`](./render.yaml) automatically:
    - Deploys `atlas-backend` on the **Free Web Service** tier (Python/FastAPI).
    - Deploys `atlas-frontend` on the **Free Static Site** tier (React/Vite).
    - Links the backend API URL to the frontend automatically.
 5. Click **Apply**. Your app will be live on `https://your-atlas-frontend.onrender.com` in ~3 minutes!
+
+#### Method B: Single-Container Unified Web Service (Docker)
+1. Click **New +** -> **Web Service** -> select `prateekpawar0226/ATLAS---AI`.
+2. Choose **Docker** runtime.
+3. Render will automatically build the unified multi-stage [`Dockerfile`](./Dockerfile) at root (which packages both the React SPA frontend and FastAPI backend into a single container).
+4. Set Environment Variables:
+   - `ENVIRONMENT` = `production`
+   - `ALLOW_SQLITE_IN_PROD` = `true`
+   - `JWT_SECRET_KEY` = (generate a random 32+ char string)
+5. Click **Create Web Service**.
+
+> [!TIP]
+> If you create a manual backend-only service on Render, make sure to set **Root Directory** to `backend` or **Dockerfile Path** to `backend/Dockerfile` in **Settings > Build & Deploy**.
 
 ---
 

@@ -1,0 +1,40 @@
+# Git
+.git
+.gitignore
+.github
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+env/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.npm
+npm-debug.log*
+
+# Database & Local files
+*.db
+*.sqlite3
+atlas_dev.db
+atlas_prod.db
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Logs & Temp
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
