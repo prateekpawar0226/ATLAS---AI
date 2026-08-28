@@ -409,6 +409,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
 
             <button
+              onClick={onGetStarted}
+              style={{
+                padding: '0.5rem 1rem',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: '#1a73e8',
+                background: '#e8f0fe',
+                border: '1px solid #d2e3fc',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <span>Build AI</span>
+            </button>
+
+            <button
               onClick={onLogin}
               style={{
                 padding: '0.5rem 1.15rem',

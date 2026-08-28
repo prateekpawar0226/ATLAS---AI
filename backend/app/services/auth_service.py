@@ -263,10 +263,10 @@ class AuthService:
         role = membership_record[0].role if membership_record else "MEMBER"
 
         # ──────────────────────────────────────────────────────────
-        # 2-Step Verification for Owner Accounts (PIN: 022626)
+        # 2-Step Verification for Owner Account ONLY (PIN: 022626)
         # 3 Failed Attempts -> 30-Minute Lockout
         # ──────────────────────────────────────────────────────────
-        is_owner_account = (norm_email in owner_emails or role == "OWNER")
+        is_owner_account = (norm_email in owner_emails)
         if is_owner_account:
             # If no 2FA code is provided, issue 2FA security challenge
             if not two_factor_code:
