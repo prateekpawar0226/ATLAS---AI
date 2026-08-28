@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { Shield, Key, Mail, User, Building, ArrowRight, Zap, Eye, EyeOff } from 'lucide-react';
+import { Shield, Key, Mail, User, Building, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -40,26 +40,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleQuickOwnerLogin = async () => {
-    setError(null);
-    try {
-      await login('Prateek@atlas(owner).com', 'Prateek@atlas0226');
-      if (onClose) onClose();
-    } catch (err: any) {
-      try {
-        await register('Prateek@atlas(owner).com', 'Prateek@atlas0226', 'Prateek (Owner)', 'Acme Global Dynamics');
-        if (onClose) onClose();
-      } catch (regErr: any) {
-        try {
-          await login('prateek@atlas.com', 'Prateek@atlas0226');
-          if (onClose) onClose();
-        } catch {
-          setError(err.message || regErr.message || 'Owner authentication failed. Please try again.');
-        }
-      }
-    }
-  };
-
   return (
     <div className="auth-overlay">
       <div className="auth-modal-card">
@@ -74,35 +54,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               ? 'Sign in with your enterprise credentials'
               : 'Provision a new multi-tenant organization with enterprise guardrails'}
           </p>
-        </div>
-
-        {/* 1-Click Fast Track Owner Login Button */}
-        <div style={{ marginBottom: '1.25rem' }}>
-          <button
-            type="button"
-            onClick={handleQuickOwnerLogin}
-            disabled={isLoading}
-            style={{
-              width: '100%',
-              padding: '0.85rem 1rem',
-              borderRadius: '12px',
-              border: '2px solid #1a73e8',
-              background: 'linear-gradient(135deg, #1a73e8 0%, #1557b0 100%)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.6rem',
-              fontSize: '0.92rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(26, 115, 232, 0.35)',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <Zap size={18} fill="#ffffff" />
-            <span>⚡ 1-Click Login as Workspace Owner (Prateek)</span>
-          </button>
         </div>
 
         {/* Mode Switcher Tabs */}
