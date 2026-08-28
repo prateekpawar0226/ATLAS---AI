@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { Shield, Key, Mail, User, Building, ArrowRight, Eye, EyeOff, Sparkles, X, CheckCircle, AlertCircle } from 'lucide-react';
+import { Shield, Key, Mail, User, Building, ArrowRight, Eye, EyeOff, Sparkles, X, AlertCircle } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -37,12 +37,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleQuickFillOwner = () => {
-    setEmail('Prateek@atlas.com');
-    setPassword('Prateek@atlas0226');
-    setError(null);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -53,7 +47,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           // Submit 2FA Code
           const cleanCode = twoFactorCode.trim();
           if (!cleanCode) {
-            setError('Please enter your 6-digit verification PIN (022626).');
+            setError('Please enter your 6-digit verification PIN.');
             return;
           }
           const tokens = await login(email, password, cleanCode, twoFactorToken || undefined);
@@ -66,7 +60,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           if (tokens.requires_2fa) {
             setStep('2fa');
             setTwoFactorToken(tokens.two_factor_token || null);
-            setTwoFactorCode('022626'); // Pre-populate the strict owner PIN for smooth experience
+            setTwoFactorCode(''); // Always empty - user types PIN
             return;
           }
           if (onClose) onClose();
@@ -136,7 +130,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           <h2>{step === '2fa' ? '2-Step Verification' : 'ATLAS Enterprise OS'}</h2>
           <p className="auth-subtitle">
             {step === '2fa'
-              ? `Enter your 6-digit owner PIN for ${email}`
+              ? `Enter your 6-digit verification PIN for ${email}`
               : mode === 'login'
               ? 'Sign in with your enterprise credentials'
               : 'Provision a new workspace organization with enterprise guardrails'}
@@ -165,7 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
         {/* Instant Guest Access Button */}
         {step === 'credentials' && (
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ marginBottom: '1.25rem' }}>
             <button
               type="button"
               onClick={handleGuestLogin}
@@ -194,32 +188,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        {/* Quick Fill Helper for Owner (Login Mode) */}
-        {step === 'credentials' && mode === 'login' && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.85rem' }}>
-            <button
-              type="button"
-              onClick={handleQuickFillOwner}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#1a73e8',
-                fontSize: '0.76rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                padding: '0.2rem 0.5rem',
-                borderRadius: '6px',
-              }}
-            >
-              <CheckCircle size={13} color="#1a73e8" />
-              <span>Auto-Fill Owner Credentials (Prateek@atlas.com)</span>
-            </button>
-          </div>
-        )}
-
         {error && (
           <div className="auth-error-banner" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', background: '#fce8e6', border: '1px solid #fad2cf', color: '#c5221f', borderRadius: '8px', padding: '0.65rem 0.85rem', fontSize: '0.82rem' }}>
             <AlertCircle size={16} color="#c5221f" />
@@ -227,7 +195,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className="auth-form" autoComplete="off">
           {step === '2fa' ? (
             /* 2-Step Verification PIN Screen */
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '0.25rem' }}>
@@ -244,7 +212,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               >
                 <Key size={20} color="#1a73e8" />
                 <div style={{ fontSize: '0.82rem', color: '#1f1f1f' }}>
-                  <strong>Owner Security Verification:</strong> Enter your 6-digit PIN <strong>022626</strong> to complete sign-in.
+                  <strong>Security Verification:</strong> Enter the 6-digit verification code to complete sign-in.
                 </div>
               </div>
 
@@ -259,7 +227,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     required
                     maxLength={6}
                     autoFocus
-                    placeholder="022626"
+                    placeholder="000000"
+                    autoComplete="one-time-code"
                     value={twoFactorCode}
                     onChange={(e) => setTwoFactorCode(e.target.value.replace(/\s+/g, ''))}
                     style={{
@@ -271,18 +240,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     }}
                   />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem' }}>
-                  <span className="auth-field-hint" style={{ fontSize: '0.76rem', color: '#5f6368' }}>
-                    Owner Verification PIN: <strong>022626</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTwoFactorCode('022626')}
-                    style={{ background: 'none', border: 'none', color: '#1a73e8', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    Insert 022626
-                  </button>
-                </div>
+                <span className="auth-field-hint" style={{ fontSize: '0.76rem', color: '#5f6368', marginTop: '0.25rem' }}>
+                  Enter your 6-digit security PIN
+                </span>
               </div>
 
               <div className="auth-actions" style={{ marginTop: '0.75rem' }}>
@@ -332,6 +292,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                       <input
                         type="text"
                         required
+                        autoComplete="off"
                         placeholder="e.g. Alexandra Vance"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
@@ -345,6 +306,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                       <Building size={16} className="auth-field-icon" />
                       <input
                         type="text"
+                        autoComplete="off"
                         placeholder="e.g. Acme Corporation"
                         value={orgName}
                         onChange={(e) => setOrgName(e.target.value)}
@@ -361,6 +323,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   <input
                     type="email"
                     required
+                    autoComplete="off"
                     placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -396,6 +359,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="new-password"
                     placeholder="Enter password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
