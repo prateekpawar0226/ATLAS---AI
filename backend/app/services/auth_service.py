@@ -172,6 +172,35 @@ class AuthService:
         norm_email = cls._normalize_email(email)
         user = db.query(User).filter(User.email == norm_email).first()
 
+        # Auto-provision default owner if missing on fresh deployment instances
+        if not user and norm_email == "admin@atlas.local" and password == "AtlasDev123!":
+            default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
+            if not default_org:
+                default_org = Organization(
+                    name="Acme Global Dynamics",
+                    slug="default-org",
+                    status="ACTIVE",
+                )
+                db.add(default_org)
+                db.flush()
+            user = User(
+                email="admin@atlas.local",
+                password_hash=password_hasher.hash_password("AtlasDev123!"),
+                display_name="Dev Admin (Owner)",
+                status="ACTIVE",
+            )
+            db.add(user)
+            db.flush()
+            mem = Membership(
+                organization_id=default_org.id,
+                user_id=user.id,
+                role="OWNER",
+                status="ACTIVE",
+            )
+            db.add(mem)
+            db.commit()
+            logger.info("Auto-provisioned default owner account: admin@atlas.local")
+
         if not user or not password_hasher.verify_password(password, user.password_hash):
             cls.log_auth_event(
                 db=db,

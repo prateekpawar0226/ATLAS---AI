@@ -46,7 +46,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       await login('admin@atlas.local', 'AtlasDev123!');
       if (onClose) onClose();
     } catch (err: any) {
-      setError(err.message || 'Owner authentication failed');
+      try {
+        await register('admin@atlas.local', 'AtlasDev123!', 'Dev Admin (Owner)', 'Acme Global Dynamics');
+        if (onClose) onClose();
+      } catch (regErr: any) {
+        setError(err.message || regErr.message || 'Owner authentication failed');
+      }
     }
   };
 
