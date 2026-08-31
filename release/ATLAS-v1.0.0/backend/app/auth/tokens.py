@@ -44,11 +44,16 @@ class TokenService:
         return base64.urlsafe_b64decode(data_str.encode("ascii"))
 
     @classmethod
-    def create_access_token(cls, user_id: str, extra_claims: Optional[Dict[str, Any]] = None) -> str:
+    def create_access_token(
+        cls,
+        user_id: str,
+        extra_claims: Optional[Dict[str, Any]] = None,
+        expires_delta: Optional[int] = None,
+    ) -> str:
         """Creates a signed HMAC-SHA256 JWT access token."""
         header = {"alg": settings.JWT_ALGORITHM, "typ": "JWT"}
         now = int(time.time())
-        exp = now + (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+        exp = now + (expires_delta if expires_delta is not None else (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60))
 
         payload: Dict[str, Any] = {
             "sub": user_id,

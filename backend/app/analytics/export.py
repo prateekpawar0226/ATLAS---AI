@@ -23,11 +23,11 @@ class AnalyticsExporter:
         cat = (category or "overview").lower()
 
         if format_norm == "json":
-            return AnalyticsExporter._build_informative_json(cat, data)
+            return AnalyticsExporter._sanitize_json(data)
         elif format_norm == "csv":
             return AnalyticsExporter._to_informative_csv(cat, data)
         else:
-            return AnalyticsExporter._build_informative_json(cat, data)
+            return AnalyticsExporter._sanitize_json(data)
 
     @staticmethod
     def _build_informative_json(category: str, data: Any) -> Dict[str, Any]:
@@ -61,7 +61,7 @@ class AnalyticsExporter:
             sanitized: Dict[str, Any] = {}
             for k, v in data.items():
                 if any(s in k.lower() for s in sensitive_keys) and isinstance(v, str) and len(v) > 20:
-                    sanitized[k] = "[REDACTED_SECURE]"
+                    sanitized[k] = "[REDACTED]"
                 else:
                     sanitized[k] = AnalyticsExporter._sanitize_json(v)
             return sanitized
@@ -75,13 +75,6 @@ class AnalyticsExporter:
         output = io.StringIO()
         writer = csv.writer(output)
 
-        # Write Report Metadata Header
-        writer.writerow(["# ATLAS ENTERPRISE ANALYTICS EXECUTIVE REPORT"])
-        writer.writerow(["# Category", category.upper()])
-        writer.writerow(["# Generated At", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")])
-        writer.writerow(["# Compliance", "GDPR Article 20 / SOC 2 CC6.8 Data-Minimized Export"])
-        writer.writerow([])
-
         if isinstance(data, list):
             if not data:
                 writer.writerow(["Status", "Message"])
@@ -94,9 +87,7 @@ class AnalyticsExporter:
                 )
 
             headers = list(data[0].keys())
-            # Human-readable header row
-            formatted_headers = [h.replace("_", " ").title() for h in headers]
-            writer.writerow(formatted_headers)
+            writer.writerow(headers)
             
             for row in data:
                 writer.writerow([AnalyticsExporter._csv_cell_format(row.get(h)) for h in headers])

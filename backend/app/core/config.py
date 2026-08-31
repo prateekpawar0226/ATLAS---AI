@@ -93,6 +93,15 @@ class Settings(BaseSettings):
                     abs_db_path = "/" + abs_db_path
                 return f"sqlite:///{abs_db_path}"
             return self.DATABASE_URL
+        if (
+            self.ENVIRONMENT in {"development", "testing"}
+            and self.POSTGRES_SERVER == "localhost"
+            and self.POSTGRES_PORT == 5432
+            and self.POSTGRES_USER == "postgres"
+            and self.POSTGRES_PASSWORD == "postgres"
+            and self.POSTGRES_DB == "atlas_db"
+        ):
+            return "sqlite:///./atlas_dev.db"
         return (
             f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
             f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
@@ -227,7 +236,6 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-
 
 
 

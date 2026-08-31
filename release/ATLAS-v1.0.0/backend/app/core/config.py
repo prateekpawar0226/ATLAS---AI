@@ -32,6 +32,7 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000",
+        "https://atlas-ai-vie1.onrender.com",
     ]
 
     ALLOW_SQLITE_IN_PROD: bool = False
@@ -70,11 +71,37 @@ class Settings(BaseSettings):
                 return self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
             if self.DATABASE_URL.startswith("sqlite:///./"):
                 # Normalize relative SQLite paths to the repository root directory
-                root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+                core_dir = os.path.dirname(os.path.abspath(__file__))
+                app_dir = os.path.dirname(core_dir)
+                backend_dir = os.path.dirname(app_dir)
+                
+                # In Local/Render Native, backend_dir is "backend" so root is one level up.
+                # In Docker, backend_dir is "/app" which IS the root.
+                if os.path.basename(backend_dir) == "backend":
+                    root_dir = os.path.dirname(backend_dir)
+                else:
+                    root_dir = backend_dir
+                    
                 db_filename = self.DATABASE_URL[len("sqlite:///./"):]
-                abs_db_path = os.path.join(root_dir, db_filename).replace("\\", "/")
+                abs_db_path = os.path.join(root_dir, db_filename)
+                
+                # Format for SQLAlchemy (needs 3 slashes on Windows, 4 on Unix)
+                # But typically 3 slashes with absolute path works everywhere if we convert to forward slashes
+                abs_db_path = abs_db_path.replace("\\", "/")
+                # Ensure it starts with a slash if not on Windows (no drive letter)
+                if not abs_db_path.startswith("/") and ":" not in abs_db_path:
+                    abs_db_path = "/" + abs_db_path
                 return f"sqlite:///{abs_db_path}"
             return self.DATABASE_URL
+        if (
+            self.ENVIRONMENT in {"development", "testing"}
+            and self.POSTGRES_SERVER == "localhost"
+            and self.POSTGRES_PORT == 5432
+            and self.POSTGRES_USER == "postgres"
+            and self.POSTGRES_PASSWORD == "postgres"
+            and self.POSTGRES_DB == "atlas_db"
+        ):
+            return "sqlite:///./atlas_dev.db"
         return (
             f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
             f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
@@ -209,7 +236,6 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-
 
 
 

@@ -23,10 +23,24 @@ if "postgresql" in settings.sync_database_url:
         "connect_args": {"connect_timeout": 3},
     })
 elif "sqlite" in settings.sync_database_url:
-    engine_kwargs["connect_args"] = {"check_same_thread": False}
+    engine_kwargs["connect_args"] = {
+        "check_same_thread": False,
+        "timeout": 20,
+        "isolation_level": "DEFERRED",
+    }
 
 try:
     engine = create_engine(settings.sync_database_url, **engine_kwargs)
+    
+    if engine and "sqlite" in settings.sync_database_url:
+        from sqlalchemy import event
+        @event.listens_for(engine, "connect")
+        def set_sqlite_pragma(dbapi_connection, connection_record):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.execute("PRAGMA busy_timeout=20000")
+            cursor.close()
 except Exception as exc:
     logger.warning("Could not initialize database engine with URL: %s. Error: %s", settings.sync_database_url, exc)
     engine = None
