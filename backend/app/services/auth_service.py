@@ -23,8 +23,23 @@ class AuthService:
         if not email:
             raise ValueError("Email is required.")
         email = email.strip().lower()
-        email_pattern = r"^[\w\.\+()_-]+@[\w\.\+()_-]+\.[a-zA-Z0-9_.-]+$"
-        if not re.match(email_pattern, email):
+        if email.count("@") != 1:
+            raise ValueError("Invalid email format.")
+        local_part, domain = email.split("@", 1)
+        if not local_part or not domain or "." not in domain:
+            raise ValueError("Invalid email format.")
+
+        local_allowed = set("abcdefghijklmnopqrstuvwxyz0123456789._+()-")
+        domain_allowed = set("abcdefghijklmnopqrstuvwxyz0123456789.-")
+        if any(ch not in local_allowed for ch in local_part):
+            raise ValueError("Invalid email format.")
+        if any(ch not in domain_allowed for ch in domain):
+            raise ValueError("Invalid email format.")
+
+        labels = domain.split(".")
+        if any(not label for label in labels):
+            raise ValueError("Invalid email format.")
+        if any(label.startswith("-") or label.endswith("-") for label in labels):
             raise ValueError("Invalid email format.")
         return email
 

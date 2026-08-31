@@ -380,7 +380,7 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
             {/* Right Header Actions */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               {/* AI Gateway Quick Pill (Owner-Only) */}
-              {!isDemoMode && (currentUser?.role === 'OWNER' || currentUser?.email === 'admin@atlas.local') && (
+              {!isDemoMode && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.email === 'prateek@atlas.com' || currentUser?.email?.includes('owner')) && (
                 <button
                   onClick={() => setIsGatewaySettingsOpen(true)}
                   title="AI Gateway Multi-Key Vault (Owner Only)"
@@ -499,7 +499,7 @@ export const ApplicationShell: React.FC<ApplicationShellProps> = ({
                     {currentUser?.display_name || 'Admin Owner'}
                   </div>
                   <div style={{ fontSize: '0.65rem', color: '#5f6368' }}>
-                    {isDemoMode ? 'Demo Mode' : 'Owner'}
+                    {isDemoMode ? 'Demo Mode' : (currentUser?.role || 'Member')}
                   </div>
                 </div>
 

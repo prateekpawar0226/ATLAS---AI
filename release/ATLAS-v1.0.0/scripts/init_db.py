@@ -41,31 +41,37 @@ def init_db():
             db.add(default_org)
             db.flush()
 
-        # Seed default admin/owner user
-        dev_user = db.query(User).filter(User.email == "admin@atlas.local").first()
-        if not dev_user:
-            dev_user = User(
-                email="admin@atlas.local",
-                password_hash=password_hasher.hash_password("AtlasDev123!"),
-                display_name="Dev Admin (Owner)",
-                status="ACTIVE",
-            )
-            db.add(dev_user)
-            db.flush()
+        # Seed default owner user
+        seed_users = [
+            ("prateek@atlas.com", "Prateek@atlas0226", "Prateek (Owner)"),
+        ]
+        for user_email, user_pwd, user_name in seed_users:
+            u = db.query(User).filter(User.email == user_email).first()
+            if not u:
+                u = User(
+                    email=user_email,
+                    password_hash=password_hasher.hash_password(user_pwd),
+                    display_name=user_name,
+                    status="ACTIVE",
+                )
+                db.add(u)
+                db.flush()
+            
+            # Ensure membership
+            membership = db.query(Membership).filter(
+                Membership.organization_id == default_org.id,
+                Membership.user_id == u.id,
+            ).first()
+            if not membership:
+                membership = Membership(
+                    organization_id=default_org.id,
+                    user_id=u.id,
+                    role="OWNER",
+                    status="ACTIVE",
+                )
+                db.add(membership)
 
-        # Add membership
-        membership = db.query(Membership).filter(
-            Membership.organization_id == default_org.id,
-            Membership.user_id == dev_user.id,
-        ).first()
-        if not membership:
-            membership = Membership(
-                organization_id=default_org.id,
-                user_id=dev_user.id,
-                role="OWNER",
-                status="ACTIVE",
-            )
-            db.add(membership)
+        dev_user = db.query(User).filter(User.email == "prateek@atlas.com").first()
 
         # Seed 8 Specialized Enterprise AI Employees
         employees_data = [

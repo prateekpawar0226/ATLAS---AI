@@ -1,5 +1,6 @@
 from app.db.session import engine, Base
 from contextlib import asynccontextmanager
+from pathlib import Path
 import time
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,14 +36,54 @@ async def lifespan(app: FastAPI):
     validate_and_enforce_configuration(settings)
     logger.info("Initializing %s v%s in %s mode", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT)
 
-    # 2. Ensure database schema is initialized on startup
+    # 2. Ensure database schema and default owner user are initialized on startup
     if engine is not None:
         try:
             import app.models  # noqa: F401
             Base.metadata.create_all(bind=engine)
+            
             logger.info("Database schema initialized / verified.")
+
+            # Ensure default owner user exists on fresh database instances
+            from app.db.session import SessionLocal
+            from app.models.user import User
+            from app.models.organization import Organization
+            from app.models.membership import Membership
+            from app.auth.password import password_hasher
+
+            with SessionLocal() as db:
+                owner_user = db.query(User).filter(User.email.in_(["prateek@atlas.com", "prateek@atlas(owner).com"])).first()
+                if not owner_user:
+                    default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
+                    if not default_org:
+                        default_org = Organization(
+                            name="Acme Global Dynamics",
+                            slug="default-org",
+                            status="ACTIVE",
+                        )
+                        db.add(default_org)
+                        db.flush()
+
+                    owner_user = User(
+                        email="prateek@atlas.com",
+                        password_hash=password_hasher.hash_password("Prateek@atlas0226"),
+                        display_name="Prateek (Owner)",
+                        status="ACTIVE",
+                    )
+                    db.add(owner_user)
+                    db.flush()
+
+                    membership = Membership(
+                        organization_id=default_org.id,
+                        user_id=owner_user.id,
+                        role="OWNER",
+                        status="ACTIVE",
+                    )
+                    db.add(membership)
+                    db.commit()
+                    logger.info("Owner account seeded: prateek@atlas(owner).com")
         except Exception as exc:
-            logger.warning("Database schema auto-creation notice: %s", exc)
+            logger.warning("Database schema or default owner initialization notice: %s", exc)
 
     yield
 
@@ -107,15 +148,51 @@ def create_application() -> FastAPI:
     # 6. API v1 versioned router prefix
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
-    @app.get("/", tags=["Root"])
-    def root():
-        return {
-            "name": settings.PROJECT_NAME,
-            "version": settings.VERSION,
-            "environment": settings.ENVIRONMENT,
-            "docs": "/docs",
-            "health": "/health",
-        }
+    # 7. Single-Container Unified Mode: Serve frontend static SPA if present
+    possible_static_paths = [
+        Path("/app/static"),
+        Path(__file__).resolve().parent.parent / "static",
+        Path(__file__).resolve().parent.parent.parent / "frontend" / "dist",
+    ]
+    static_dir = next((p for p in possible_static_paths if p.is_dir() and (p / "index.html").exists()), None)
+
+    if static_dir:
+        from fastapi.staticfiles import StaticFiles
+        from fastapi.responses import FileResponse
+
+        assets_dir = static_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="static_assets")
+
+        @app.get("/", tags=["Frontend"])
+        @app.get("/{full_path:path}", tags=["Frontend"], include_in_schema=False)
+        async def serve_spa(full_path: str = ""):
+            # Do not intercept API, docs, redoc, openapi, or health endpoints
+            if full_path and (
+                full_path.startswith("api")
+                or full_path.startswith("docs")
+                or full_path.startswith("redoc")
+                or full_path.startswith("health")
+                or full_path.startswith("openapi.json")
+            ):
+                return {"detail": "Endpoint not found"}
+
+            if full_path:
+                candidate = static_dir / full_path
+                if candidate.is_file():
+                    return FileResponse(str(candidate))
+
+            return FileResponse(str(static_dir / "index.html"))
+    else:
+        @app.get("/", tags=["Root"])
+        def root():
+            return {
+                "name": settings.PROJECT_NAME,
+                "version": settings.VERSION,
+                "environment": settings.ENVIRONMENT,
+                "docs": "/docs",
+                "health": "/health",
+            }
 
     return app
 

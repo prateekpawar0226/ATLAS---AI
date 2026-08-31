@@ -33,7 +33,7 @@ import {
 import { HealthCheckState, Employee } from './types';
 
 const MainAppContent: React.FC = () => {
-  const { user, currentOrg, isAuthenticated, isLoading: isAuthLoading, logout } = useAuth();
+  const { user, currentOrg, isAuthenticated, isLoading: isAuthLoading, loginAsGuest, logout } = useAuth();
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
@@ -162,8 +162,20 @@ const MainAppContent: React.FC = () => {
     }
   };
 
+  // Initial session restoration loading state
+  if (isAuthLoading) {
+    return (
+      <div style={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center', background: '#f8f9fa' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ width: '36px', height: '36px', border: '3px solid #e8f0fe', borderTopColor: '#1a73e8', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+          <span style={{ fontSize: '0.9rem', color: '#5f6368', fontWeight: 500 }}>Initializing ATLAS OS...</span>
+        </div>
+      </div>
+    );
+  }
+
   // If visitor is not authenticated and not in Demo Mode, render Landing Page
-  if (!isAuthenticated && !isDemoMode && !isAuthLoading) {
+  if (!isAuthenticated && !isDemoMode) {
     return (
       <>
         <LandingPage
@@ -171,6 +183,9 @@ const MainAppContent: React.FC = () => {
           onExploreDemo={() => {
             setIsDemoMode(true);
             loadEmployees();
+          }}
+          onGuestLogin={async () => {
+            await loginAsGuest();
           }}
           onLogin={() => setIsAuthModalOpen(true)}
         />
@@ -187,7 +202,7 @@ const MainAppContent: React.FC = () => {
       <ApplicationShell
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab)}
-        currentUser={user || (isDemoMode ? { display_name: 'Demo Executive', email: 'demo@acme.example' } : undefined)}
+        currentUser={user ? { ...user, role: currentOrg?.role || 'MEMBER' } : (isDemoMode ? { display_name: 'Demo Executive', email: 'demo@acme.example', role: 'OWNER' } : undefined)}
         activeOrg={currentOrg ? { name: currentOrg.organization_name } : (isDemoMode ? { name: 'Acme Global Dynamics (Demo)' } : undefined)}
         isDemoMode={isDemoMode}
         onExitDemo={() => setIsDemoMode(false)}
