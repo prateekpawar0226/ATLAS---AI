@@ -185,7 +185,11 @@ const MainAppContent: React.FC = () => {
             loadEmployees();
           }}
           onGuestLogin={async () => {
-            await loginAsGuest();
+            try {
+              await loginAsGuest();
+            } catch (err: any) {
+              alert(err?.message || 'Guest login failed. If the server is waking up, please wait a few seconds and try again.');
+            }
           }}
           onLogin={() => setIsAuthModalOpen(true)}
         />

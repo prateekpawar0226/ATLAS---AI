@@ -216,3 +216,43 @@ def test_login_rate_limiter(client: TestClient):
     # The 11th and 12th should be 429 Too Many Requests
     assert res.status_code == 429
     assert "Rate limit exceeded" in res.json()["detail"]
+
+
+def test_guest_login_and_profile(client: TestClient):
+    """Test 1-click guest login provisions session and works with /auth/me."""
+    auth_rate_limiter.reset("guest:testclient")
+    res = client.post("/api/v1/auth/guest")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["access_token"]
+    assert data["refresh_token"]
+    assert data["organization_id"]
+    assert data["requires_2fa"] is False
+
+    me_res = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {data['access_token']}"},
+    )
+    assert me_res.status_code == 200
+    assert me_res.json()["email"] == "guest@atlas.os"
+
+
+def test_owner_auto_provision_login(client: TestClient):
+    """Test default owner login succeeds on a fresh database without 2FA blocking."""
+    auth_rate_limiter.reset("login:testclient")
+    res = client.post(
+        "/api/v1/auth/login",
+        json={"email": "prateek@atlas.com", "password": "Prateek@atlas0226"},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["access_token"]
+    assert data["requires_2fa"] is False
+    assert data["role"] == "OWNER"
+
+    me_res = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {data['access_token']}"},
+    )
+    assert me_res.status_code == 200
+    assert me_res.json()["email"] == "prateek@atlas.com"

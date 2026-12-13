@@ -2,7 +2,7 @@ from app.db.session import engine, Base
 from contextlib import asynccontextmanager
 from pathlib import Path
 import time
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.config_validator import validate_and_enforce_configuration
@@ -175,7 +175,7 @@ def create_application() -> FastAPI:
                 or full_path.startswith("health")
                 or full_path.startswith("openapi.json")
             ):
-                return {"detail": "Endpoint not found"}
+                raise HTTPException(status_code=404, detail="Endpoint not found")
 
             if full_path:
                 candidate = static_dir / full_path

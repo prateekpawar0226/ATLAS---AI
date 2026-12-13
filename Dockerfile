@@ -42,7 +42,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
     PATH=/home/appuser/.local/bin:$PATH \
-    PORT=8000
+    PORT=8000 \
+    DATABASE_URL=sqlite:///./data/atlas_prod.db \
+    ALLOW_SQLITE_IN_PROD=true
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
@@ -63,7 +65,7 @@ COPY --from=frontend-builder --chown=appuser:appuser /app/frontend/dist /app/sta
 
 # Create writable storage and backup directories with strict permissions
 RUN mkdir -p /app/data/uploads /app/data/backups && \
-    chown -R appuser:appuser /app/data /app/static
+    chown -R appuser:appuser /app
 
 # Switch to non-privileged user
 USER appuser

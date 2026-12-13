@@ -6,6 +6,7 @@ from app.auth.dependencies import get_current_user
 from app.auth.rate_limiter import auth_rate_limiter
 from app.auth.tokens import InvalidTokenError, TokenExpiredError
 from app.core.config import settings
+from app.core.logging import logger
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (

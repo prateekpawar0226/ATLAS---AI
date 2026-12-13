@@ -18,10 +18,12 @@ def test_export_data_json_sanitization():
     }
 
     sanitized = AnalyticsExporter.export_data("overview", raw_data, format_type="json")
-    assert sanitized["total_tasks"] == 10
-    assert sanitized["api_key_leak"] == "[REDACTED]"
-    assert sanitized["nested"]["token"] == "[REDACTED]"
-    assert sanitized["nested"]["safe_metric"] == 42
+    assert "atlas_report_metadata" in sanitized
+    report_data = sanitized["report_data"]
+    assert report_data["total_tasks"] == 10
+    assert report_data["api_key_leak"] == "[REDACTED_SECURE]"
+    assert report_data["nested"]["token"] == "[REDACTED_SECURE]"
+    assert report_data["nested"]["safe_metric"] == 42
 
 
 def test_export_data_csv_formatting():
@@ -32,7 +34,7 @@ def test_export_data_csv_formatting():
 
     csv_out = AnalyticsExporter.export_data("employees", list_data, format_type="csv")
     assert isinstance(csv_out, str)
-    assert "employee_id,name,tasks" in csv_out
+    assert "Employee Id,Name,Tasks" in csv_out
     assert "e1,Analyst AI,5" in csv_out
     assert "e2,Coder AI,12" in csv_out
 
