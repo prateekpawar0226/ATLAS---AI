@@ -190,7 +190,7 @@ class AuthService:
             user = User(
                 email=norm_email,
                 password_hash=password_hasher.hash_password(password),
-                display_name="Prateek (Owner)",
+                display_name="(Owner)",
                 status="ACTIVE",
             )
             db.add(user)
