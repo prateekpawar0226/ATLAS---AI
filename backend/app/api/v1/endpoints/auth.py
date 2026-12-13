@@ -138,7 +138,7 @@ def login_user(
             expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             user_id=user.id if user else "",
             organization_id=primary_org.id if primary_org else None,
-            role="OWNER" if (user and (user.email in ["prateek@atlas(owner).com", "prateek@atlas.com"])) else "MEMBER",
+            role="OWNER" if (user and (user.email in ["owner@atlas.com", "prateek@atlas(owner).com", "prateek@atlas.com"])) else "MEMBER",
             requires_2fa=False,
         )
     except ValueError as e:

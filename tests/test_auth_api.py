@@ -242,7 +242,7 @@ def test_owner_auto_provision_login(client: TestClient):
     auth_rate_limiter.reset("login:testclient")
     res = client.post(
         "/api/v1/auth/login",
-        json={"email": "prateek@atlas.com", "password": "Prateek@atlas0226"},
+        json={"email": "owner@atlas.com", "password": "owner@atlas123"},
     )
     assert res.status_code == 200
     data = res.json()
@@ -255,4 +255,4 @@ def test_owner_auto_provision_login(client: TestClient):
         headers={"Authorization": f"Bearer {data['access_token']}"},
     )
     assert me_res.status_code == 200
-    assert me_res.json()["email"] == "prateek@atlas.com"
+    assert me_res.json()["email"] == "owner@atlas.com"

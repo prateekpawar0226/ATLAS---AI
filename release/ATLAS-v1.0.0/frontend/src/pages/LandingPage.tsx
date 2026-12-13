@@ -23,12 +23,14 @@ import { SecurityOverviewModal } from '../components/legal/SecurityOverviewModal
 interface LandingPageProps {
   onGetStarted: () => void;
   onExploreDemo: () => void;
+  onGuestLogin?: () => void;
   onLogin: () => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onGetStarted,
   onExploreDemo,
+  onGuestLogin,
   onLogin,
 }) => {
   const [selectedTemplateIndex, setSelectedTemplateIndex] = useState(0);
@@ -361,6 +363,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* Header Action Buttons */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            {onGuestLogin && (
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); onGuestLogin(); }}
+                style={{
+                  padding: '0.5rem 1rem',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  color: '#1a73e8',
+                  background: '#e8f0fe',
+                  border: '1.5px solid #1a73e8',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  boxShadow: '0 1px 3px rgba(26, 115, 232, 0.2)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <Sparkles size={14} color="#1a73e8" />
+                <span>🚀 Instant Guest</span>
+              </button>
+            )}
+
             <button
               onClick={onExploreDemo}
               style={{
@@ -507,6 +534,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <span>⚡ Enter Workspace</span>
               <ArrowRight size={16} />
             </button>
+
+            {onGuestLogin && (
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); onGuestLogin(); }}
+                style={{
+                  padding: '0.85rem 1.6rem',
+                  borderRadius: '12px',
+                  background: '#e8f0fe',
+                  color: '#1a73e8',
+                  border: '1.5px solid #1a73e8',
+                  fontSize: '0.95rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 8px rgba(26, 115, 232, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <Sparkles size={16} color="#1a73e8" />
+                <span>🚀 Instant Guest Access</span>
+              </button>
+            )}
 
             <button
               onClick={onExploreDemo}

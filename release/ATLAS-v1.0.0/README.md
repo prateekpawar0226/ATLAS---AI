@@ -1,9 +1,12 @@
 # ATLAS — AI Employee Operating System
 
+[![Live Demo](https://img.shields.io/badge/Live%20Production-atlas--ai--vie1.onrender.com-blue?style=for-the-badge&logo=render)](https://atlas-ai-vie1.onrender.com)
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
 ![Status](https://img.shields.io/badge/release-RELEASED-brightgreen.svg)
 ![Tests](https://img.shields.io/badge/tests-481%20passing-success.svg)
 ![Security](https://img.shields.io/badge/secrets-0%20leaks-success.svg)
+
+> **Live Cloud Instance**: [https://atlas-ai-vie1.onrender.com](https://atlas-ai-vie1.onrender.com) — *Deployed 24/7 with interactive Admin & Test Studio, AI Employees, and Vectorized Knowledge.*
 
 ATLAS is an enterprise-grade AI Employee Operating System for deploying specialized digital employees that reason over company knowledge, execute governed tools, maintain cross-interaction memory, orchestrate structured multi-step tasks with human approval gates, enforce deterministic AI safety & reliability guardrails, operate within strict multi-tenant organization boundaries with granular RBAC permissions, securely connect to external business systems (Google Drive, Slack, Microsoft 365, Calendar) with encrypted credentials at rest, maintain auditable records, and undergo continuous quality benchmarking, observability, and commercial quota governance.
 

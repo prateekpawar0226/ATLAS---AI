@@ -567,6 +567,9 @@ export interface AuthTokens {
   user_id: string;
   organization_id?: string | null;
   role?: MemberRole | null;
+  requires_2fa?: boolean;
+  two_factor_token?: string | null;
+  message?: string | null;
 }
 
 export interface OrganizationItem {

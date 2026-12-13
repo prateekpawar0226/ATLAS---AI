@@ -44,7 +44,7 @@ COPY --chown=appuser:appuser . /app
 
 # Create writable storage and backup directories with proper permissions
 RUN mkdir -p /app/data/uploads /app/data/backups && \
-    chown -R appuser:appuser /app/data
+    chown -R appuser:appuser /app
 
 # Switch to non-root user
 USER appuser

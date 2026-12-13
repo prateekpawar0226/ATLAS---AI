@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # Authentication Schemas
 # ──────────────────────────────────────────────────────────
 
-EMAIL_REGEX = r"^[\w\.-]+@[\w\.-]+\.\w+$"
+EMAIL_REGEX = r"^[\w\.\+()_-]+@[\w\.\+()_-]+\.[a-zA-Z0-9_.-]+$"
 
 
 class UserRegisterRequest(BaseModel):
@@ -22,9 +22,11 @@ class UserRegisterRequest(BaseModel):
 
 
 class UserLoginRequest(BaseModel):
-    """Payload for authenticating user credentials."""
+    """Payload for authenticating user credentials with optional 2FA code."""
     email: str = Field(..., pattern=EMAIL_REGEX)
     password: str = Field(..., min_length=1)
+    two_factor_code: Optional[str] = Field(None, max_length=10)
+    two_factor_token: Optional[str] = Field(None)
 
 
 class TokenRefreshRequest(BaseModel):
@@ -33,14 +35,17 @@ class TokenRefreshRequest(BaseModel):
 
 
 class AuthTokenResponse(BaseModel):
-    """Token response returned upon successful authentication or rotation."""
-    access_token: str
-    refresh_token: str
+    """Token response returned upon successful authentication or 2-step verification challenge."""
+    access_token: str = ""
+    refresh_token: str = ""
     token_type: str = "Bearer"
-    expires_in: int
-    user_id: str
+    expires_in: int = 3600
+    user_id: str = ""
     organization_id: Optional[str] = None
     role: Optional[str] = None
+    requires_2fa: bool = False
+    two_factor_token: Optional[str] = None
+    message: Optional[str] = None
 
 
 # ──────────────────────────────────────────────────────────

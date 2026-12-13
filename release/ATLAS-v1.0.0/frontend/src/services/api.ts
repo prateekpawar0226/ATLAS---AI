@@ -86,13 +86,25 @@ import {
 } from '../types';
 
 const normalizeApiBase = (url?: string): string => {
-  if (!url) return 'http://localhost:8000';
-  const trimmed = url.trim().replace(/\/+$/, '');
-  if (!trimmed) return 'http://localhost:8000';
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
-    return trimmed;
+  if (url && url.trim()) {
+    const trimmed = url.trim().replace(/\/+$/, '');
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+      return trimmed;
+    }
+    return `https://${trimmed}`;
   }
-  return `https://${trimmed}`;
+  if (typeof window !== 'undefined' && window.location) {
+    const hostname = window.location.hostname;
+    const port = window.location.port;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      if (port === '5173' || port === '3000') {
+        return `http://${hostname}:8000`;
+      }
+      return window.location.origin;
+    }
+    return window.location.origin;
+  }
+  return import.meta.env.PROD ? 'https://atlas-ai-vie1.onrender.com' : 'http://localhost:8000';
 };
 
 const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
@@ -169,7 +181,15 @@ export const apiService = {
     return handleResponse<AuthTokens>(response);
   },
 
-  async login(data: { email: string; password: string }): Promise<AuthTokens> {
+  async guestLogin(): Promise<AuthTokens> {
+    const response = await fetch(`${API_BASE}/api/v1/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    return handleResponse<AuthTokens>(response);
+  },
+
+  async login(data: { email: string; password: string; two_factor_code?: string; two_factor_token?: string }): Promise<AuthTokens> {
     const response = await fetch(`${API_BASE}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

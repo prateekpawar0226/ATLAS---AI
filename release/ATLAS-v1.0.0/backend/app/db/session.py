@@ -1,5 +1,6 @@
 """Database session management, connection pooling, and health diagnostics."""
 
+import os
 import time
 from typing import Any, Dict, Generator, Optional
 from sqlalchemy import create_engine, text
@@ -23,10 +24,30 @@ if "postgresql" in settings.sync_database_url:
         "connect_args": {"connect_timeout": 3},
     })
 elif "sqlite" in settings.sync_database_url:
-    engine_kwargs["connect_args"] = {"check_same_thread": False}
+    db_url = settings.sync_database_url
+    if db_url.startswith("sqlite:///") and ":memory:" not in db_url:
+        db_file = db_url[len("sqlite:///"):]
+        db_dir = os.path.dirname(db_file)
+        if db_dir:
+            os.makedirs(db_dir, exist_ok=True)
+    engine_kwargs["connect_args"] = {
+        "check_same_thread": False,
+        "timeout": 20,
+        "isolation_level": "DEFERRED",
+    }
 
 try:
     engine = create_engine(settings.sync_database_url, **engine_kwargs)
+    
+    if engine and "sqlite" in settings.sync_database_url:
+        from sqlalchemy import event
+        @event.listens_for(engine, "connect")
+        def set_sqlite_pragma(dbapi_connection, connection_record):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.execute("PRAGMA busy_timeout=20000")
+            cursor.close()
 except Exception as exc:
     logger.warning("Could not initialize database engine with URL: %s. Error: %s", settings.sync_database_url, exc)
     engine = None

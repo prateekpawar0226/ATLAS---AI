@@ -175,8 +175,8 @@ class AuthService:
         user = db.query(User).filter(User.email == norm_email).first()
 
         # Auto-provision owner if missing on fresh deployment instances
-        owner_emails = ["prateek@atlas.com", "prateek@atlas(owner).com"]
-        owner_passwords = ["Prateek@atlas0226"]
+        owner_emails = ["owner@atlas.com", "prateek@atlas.com"]
+        owner_passwords = ["owner@atlas123"]
         if not user and norm_email in owner_emails and password in owner_passwords:
             default_org = db.query(Organization).filter(Organization.slug == "default-org").first()
             if not default_org:
@@ -189,7 +189,7 @@ class AuthService:
                 db.flush()
             user = User(
                 email=norm_email,
-                password_hash=password_hasher.hash_password("Prateek@atlas0226"),
+                password_hash=password_hasher.hash_password(password),
                 display_name="Prateek (Owner)",
                 status="ACTIVE",
             )
